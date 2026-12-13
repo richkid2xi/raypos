@@ -1,0 +1,39 @@
+        elif 'retrieve_order' in request.POST:
+            order_id = request.POST.get('order_id')
+            try:
+                held_order = HeldOrder.objects.get(id=order_id, customer=request.user)
+
+                # Clear current cart before restoring
+                cart.clear()
+
+                restored_count = 0
+                for item in held_order.cart_data.get('items', []):
+                    try:
+                        product = Product.objects.get(id=item['product_id'])
+                        if product.quantity > 0 and product.status != 'Expired':
+                            cart.add(product=product, quantity=item['quantity'], update_quantity=False)
+                            restored_count += 1
+                        else:
+                            messages.warning(request, f"{item['product_name']} unavailable; skipped.")
+                    except Product.DoesNotExist:
+                        messages.warning(request, f"{item['product_name']} no longer exists; skipped.")
+
+                # ✅ Force write back to session
+                request.session['cart'] = cart.cart
+                request.session.modified = True
+
+                # Delete held order
+                held_order.delete()
+
+                if restored_count > 0:
+                    messages.success(request, f"Held order restored successfully ({restored_count} items).")
+                else:
+                    messages.warning(request, "Held order had no valid items to restore.")
+
+                # Set flag for info message
+                request.session['retrieved_order_notice'] = True
+                return redirect('pos')
+
+            except HeldOrder.DoesNotExist:
+                messages.error(request, 'Order not found or already retrieved.')
+                return redirect('pos')

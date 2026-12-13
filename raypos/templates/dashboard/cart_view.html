@@ -1,0 +1,569 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Cashier | Pharmacy{% endblock %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<main id="main" class="main">
+
+  <!-- ============ PAGE HEADER ============ -->
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>Cashier</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Pharmacy</a></li>
+            <li class="breadcrumb-item active">Welcome, {{ user }}</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div class="rp-actions">
+        <a href="?status={{ status_filter|default:'pending' }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="rp-btn rp-btn--ghost">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </a>
+        <a href="{% url 'pos' %}" class="rp-btn rp-btn--primary">
+          <i class="bi bi-plus-lg"></i> New order
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+
+    <!-- ============ STATS ============ -->
+    <div class="rp-stats">
+
+      <div class="rp-stat">
+        <div class="rp-stat__icon rp-stat__icon--primary"><i class="bi bi-cart-check"></i></div>
+        <div class="rp-stat__body">
+          <div class="rp-stat__label">Total orders · Today</div>
+          <div class="rp-stat__value">{{ orders.count }}</div>
+        </div>
+      </div>
+
+      <div class="rp-stat">
+        <div class="rp-stat__icon rp-stat__icon--warning"><i class="bi bi-clock-history"></i></div>
+        <div class="rp-stat__body">
+          <div class="rp-stat__label">Pending · Awaiting payment</div>
+          <div class="rp-stat__value">{{ pending_orders_count }}</div>
+        </div>
+      </div>
+
+      <div class="rp-stat">
+        <div class="rp-stat__icon rp-stat__icon--info"><i class="bi bi-check-circle"></i></div>
+        <div class="rp-stat__body">
+          <div class="rp-stat__label">Completed · Served today</div>
+          <div class="rp-stat__value">{{ served_orders_count }}</div>
+        </div>
+      </div>
+
+      <div class="rp-stat">
+        <div class="rp-stat__icon rp-stat__icon--success"><i class="bi bi-cash-stack"></i></div>
+        <div class="rp-stat__body">
+          <div class="rp-stat__label">Revenue · Today</div>
+          <div class="rp-stat__value">¢{{ served_total|floatformat:2 }}</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============ FILTERS ============ -->
+    <form method="get" class="rp-toolbar" id="filterForm">
+      <div class="rp-field">
+        <label for="statusSelect">Status</label>
+        <select id="statusSelect" name="status" class="rp-input">
+          <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending orders</option>
+          <option value="served" {% if status_filter == 'served' %}selected{% endif %}>Completed orders</option>
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All orders</option>
+        </select>
+      </div>
+
+      <div class="rp-field rp-field--grow">
+        <label for="searchInput">Search</label>
+        <div class="rp-search">
+          <i class="bi bi-search"></i>
+          <input type="text" id="searchInput" name="search" class="rp-search__input"
+                 placeholder="Order ID or customer name" value="{{ search_query }}" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="rp-toolbar__actions">
+        <button type="submit" class="rp-btn rp-btn--primary">Apply</button>
+        <a href="?status=pending" class="rp-btn rp-btn--ghost">Reset</a>
+      </div>
+    </form>
+
+    <!-- ============ ORDERS GRID ============ -->
+    <div class="rp-grid">
+      {% for order in orders %}
+        {% if not order.served and order.total_amount > 0 %}
+        <article class="rp-order">
+
+          <div class="rp-order__top">
+            <div>
+              <div class="rp-order__id">Order #{{ order.id }}</div>
+              <div class="rp-order__time">{{ order.created_at|time:"H:i" }}</div>
+            </div>
+            <span class="rp-badge rp-badge--warning"><span class="rp-dot"></span>Pending</span>
+          </div>
+
+          <div class="rp-person">
+            <div class="rp-person__avatar">{{ order.customer.get_full_name|default:order.customer.username|first|upper }}</div>
+            <div class="rp-person__text">
+              <div class="rp-person__name">{{ order.customer.get_full_name|default:order.customer.username }}</div>
+              {% if order.customer.email %}<div class="rp-person__meta">{{ order.customer.email }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="rp-order__figures">
+            <div>
+              <div class="rp-order__label">Amount</div>
+              <div class="rp-order__amount">¢{{ order.total_amount|floatformat:2 }}</div>
+            </div>
+            <div class="rp-order__figure-right">
+              <div class="rp-order__label">Items</div>
+              <div class="rp-order__count">{{ order.orderitem_set.count }}</div>
+            </div>
+          </div>
+
+          <div class="rp-order__actions">
+            <a href="{% url 'receipt' order.id %}" class="rp-btn rp-btn--primary">
+              <i class="bi bi-credit-card"></i> Process payment
+            </a>
+            <form method="post" action="{% url 'quick_serve' order.id %}"
+                  onsubmit="return confirm('Mark order #{{ order.id }} as served?')">
+              {% csrf_token %}
+              <button type="submit" class="rp-btn rp-btn--soft">
+                <i class="bi bi-check2-circle"></i> Quick serve
+              </button>
+            </form>
+          </div>
+
+        </article>
+        {% endif %}
+      {% empty %}
+        <div class="rp-card rp-grid__full">
+          <div class="rp-empty">
+            <div class="rp-empty__icon"><i class="bi bi-cart-x"></i></div>
+            <h3>No orders found</h3>
+            <p>
+              {% if status_filter == 'pending' %}
+                No pending orders right now.
+              {% elif status_filter == 'served' %}
+                No completed orders for today.
+              {% else %}
+                No orders match your criteria.
+              {% endif %}
+            </p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- ============ COMPLETED ORDERS ============ -->
+    {% if served_orders_count > 0 and status_filter != 'pending' %}
+    <div class="rp-card rp-completed">
+      <button class="rp-collapse" type="button" data-bs-toggle="collapse" data-bs-target="#completedOrders" aria-expanded="false" aria-controls="completedOrders">
+        <span class="rp-collapse__title">
+          Completed orders today
+          <span class="rp-count">{{ served_orders_count }}</span>
+        </span>
+        <i class="bi bi-chevron-down rp-collapse__icon"></i>
+      </button>
+
+      <div class="collapse" id="completedOrders">
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Amount</th>
+                <th>Completed</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in orders %}
+              {% if order.served %}
+              <tr>
+                <td><span class="rp-order-id">#{{ order.id }}</span></td>
+                <td><span class="rp-strong">{{ order.customer.get_full_name|default:order.customer.username }}</span></td>
+                <td><span class="rp-amount">¢{{ order.total_amount|floatformat:2 }}</span></td>
+                <td>
+                  <span class="rp-muted">
+                    {% if order.served_at %}{{ order.served_at|time:"H:i" }}{% else %}{{ order.created_at|date:"M d, H:i" }}{% endif %}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <a href="{% url 'receipt_print' order.id %}" class="rp-btn rp-btn--sm rp-btn--ghost" target="_blank" rel="noopener">
+                    <i class="bi bi-printer"></i> Reprint
+                  </a>
+                </td>
+              </tr>
+              {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </section>
+</main><!-- End #main -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('filterForm');
+  var status = document.getElementById('statusSelect');
+
+  // Changing status keeps the search term and submits together
+  if (status && form) {
+    status.addEventListener('change', function () { form.submit(); });
+  }
+
+  // Auto-refresh every 30s, but not while typing, with a menu/modal open,
+  // while the completed list is expanded, or when the tab is hidden
+  setInterval(function () {
+    var a = document.activeElement;
+    var typing = a && /^(input|select|textarea)$/i.test(a.tagName);
+    var overlay = document.querySelector('.modal.show, .dropdown-menu.show, #completedOrders.show');
+    if (document.hidden || typing || overlay) return;
+    window.location.reload();
+  }, 30000);
+});
+</script>
+
+<style>
+/* ============================================
+   Cashier queue — uses base --rp-* tokens
+   ============================================ */
+
+.text-end { text-align: right; }
+.rp-muted { color: var(--rp-muted); font-size: 12px; }
+.rp-strong { font-weight: 600; }
+.rp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* --- Stats --- */
+.rp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.rp-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+}
+.rp-stat__icon {
+  width: 44px; height: 44px;
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.rp-stat__icon--primary { background: var(--rp-primary-soft); color: var(--rp-primary); }
+.rp-stat__icon--success { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-stat__icon--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+.rp-stat__icon--info    { background: #ecfeff; color: #0e7490; }
+.rp-stat__body { flex: 1; min-width: 0; }
+.rp-stat__label { font-size: 12px; font-weight: 500; color: var(--rp-muted); }
+.rp-stat__value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--rp-text);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  white-space: nowrap;
+}
+.rp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--soft { background: var(--rp-primary-soft); color: var(--rp-primary); }
+.rp-btn--soft:hover { background: #dbe7ff; color: var(--rp-primary-dark); }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); color: var(--rp-text); }
+.rp-btn--sm { padding: 6px 11px; font-size: 12px; }
+
+/* --- Filters --- */
+.rp-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  margin: 0 0 20px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+}
+.rp-field { display: flex; flex-direction: column; gap: 5px; min-width: 180px; }
+.rp-field--grow { flex: 1; min-width: 220px; }
+.rp-field label { font-size: 12px; font-weight: 500; color: var(--rp-text-2); margin: 0; }
+.rp-input {
+  height: 40px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  background-color: var(--rp-bg);
+  font-size: 13px;
+  color: var(--rp-text);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.rp-input:focus {
+  background-color: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  background: var(--rp-bg);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-search:focus-within {
+  background: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-search i { color: var(--rp-muted); font-size: 14px; }
+.rp-search__input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--rp-text);
+  min-width: 0;
+}
+.rp-search__input::placeholder { color: #9ca3af; }
+.rp-toolbar__actions { display: flex; gap: 8px; }
+.rp-toolbar__actions .rp-btn { height: 40px; }
+
+/* --- Orders grid --- */
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.rp-grid__full { grid-column: 1 / -1; }
+
+.rp-order {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  transition: border-color .15s, box-shadow .15s;
+}
+.rp-order:hover {
+  border-color: #cfd6e4;
+  box-shadow: 0 4px 14px rgba(16,24,40,.08);
+}
+.rp-order__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rp-order__id { font-size: 15px; font-weight: 600; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+.rp-order__time { font-size: 12px; color: var(--rp-muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+.rp-order__figures {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 12px 14px;
+  background: var(--rp-bg);
+  border-radius: 10px;
+}
+.rp-order__figure-right { text-align: right; }
+.rp-order__label { font-size: 11px; font-weight: 500; color: var(--rp-muted); text-transform: uppercase; letter-spacing: .04em; }
+.rp-order__amount {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--rp-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.rp-order__count { font-size: 18px; font-weight: 600; color: var(--rp-text); line-height: 1.3; }
+
+.rp-order__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+}
+.rp-order__actions form { margin: 0; }
+.rp-order__actions .rp-btn { width: 100%; }
+
+/* --- Person --- */
+.rp-person { display: flex; align-items: center; gap: 10px; }
+.rp-person__avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+  flex-shrink: 0;
+}
+.rp-person__text { min-width: 0; }
+.rp-person__name { font-weight: 600; line-height: 1.3; font-size: 13px; }
+.rp-person__meta { font-size: 12px; color: var(--rp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Badges --- */
+.rp-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rp-badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+
+.rp-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* --- Card + empty --- */
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-empty { text-align: center; padding: 48px 24px 52px; }
+.rp-empty__icon {
+  width: 52px; height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--rp-hover);
+  color: var(--rp-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.rp-empty h3 { font-size: 14px; font-weight: 600; color: var(--rp-text); margin: 0 0 4px; }
+.rp-empty p { font-size: 13px; color: var(--rp-muted); margin: 0; }
+
+/* --- Completed (collapsible) --- */
+.rp-completed { margin-top: 20px; }
+.rp-collapse {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.rp-collapse:hover { background: #fafafb; }
+.rp-collapse__title {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 15px; font-weight: 600; color: var(--rp-text);
+}
+.rp-collapse__icon { color: var(--rp-muted); transition: transform .2s; }
+.rp-collapse[aria-expanded="true"] .rp-collapse__icon { transform: rotate(180deg); }
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; border-top: 1px solid var(--rp-border); }
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+.rp-table thead th {
+  text-align: left;
+  padding: 11px 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rp-muted);
+  background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table tbody td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle;
+  color: var(--rp-text);
+  background: transparent;
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+.rp-table tbody tr:hover td { background: #fafafb; }
+.rp-order-id { font-weight: 600; color: var(--rp-primary); font-variant-numeric: tabular-nums; }
+.rp-amount { font-weight: 600; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 768px) {
+  .rp-toolbar { flex-direction: column; align-items: stretch; }
+  .rp-toolbar__actions .rp-btn { flex: 1; }
+  .rp-actions { width: 100%; }
+  .rp-actions .rp-btn { flex: 1; }
+}
+</style>
+
+{% endblock %}

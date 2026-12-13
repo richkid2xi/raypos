@@ -1,0 +1,763 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Orders | Pharmacy{% endblock %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<main id="main" class="main">
+
+  <!-- ============ PAGE HEADER ============ -->
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>Orders</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Pharmacy</a></li>
+            <li class="breadcrumb-item active">Orders</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div class="dropdown">
+        <button class="rp-btn rp-btn--ghost dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-download"></i> Export
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end rp-menu">
+          <li><a class="dropdown-item" href="#"><i class="bi bi-file-earmark-pdf"></i> PDF</a></li>
+          <li><a class="dropdown-item" href="#"><i class="bi bi-file-earmark-spreadsheet"></i> Excel</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+
+    <!-- ============ REVENUE HERO & STATS ============ -->
+    <div class="rp-dashboard-top">
+
+      <!-- Hero Revenue Card -->
+      <div class="rp-hero">
+        <div class="rp-hero__header">
+          <span class="rp-hero__label">Today's Revenue</span>
+          <span class="rp-badge rp-badge--success"><span class="rp-dot"></span>Live</span>
+        </div>
+        <div class="rp-hero__value">¢{{ today_revenue }}</div>
+        <div class="rp-hero__footer">
+          <div class="rp-hero__meta">
+            <i class="bi bi-cart-check"></i> {{ today_orders_count }} orders completed
+          </div>
+          <div class="rp-hero__divider"></div>
+          <div class="rp-hero__meta">
+            <strong>¢{{ monthly_revenue }}</strong> this month
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Stats -->
+      <div class="rp-side-stats">
+
+        <div class="rp-stat">
+          <div class="rp-stat__icon rp-stat__icon--warning"><i class="bi bi-clock"></i></div>
+          <div class="rp-stat__body">
+            <div class="rp-stat__label">Pending Orders</div>
+            <div class="rp-stat__value">{{ pending_orders_count }}</div>
+            <div class="rp-stat__sub rp-stat__sub--warning">Awaiting completion</div>
+          </div>
+        </div>
+
+        <div class="rp-stat">
+          <div class="rp-stat__icon rp-stat__icon--primary"><i class="bi bi-graph-up"></i></div>
+          <div class="rp-stat__body">
+            <div class="rp-stat__label">Avg. Order Value</div>
+            <div class="rp-stat__value">¢{{ average_order_value }}</div>
+            <div class="rp-stat__sub">Based on today</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ============ RECENT SALES + TOP PRODUCTS ============ -->
+    <div class="rp-split">
+
+      <div class="rp-card">
+        <div class="rp-card__head">
+          <div>
+            <h2 class="rp-card__title">Recent sales</h2>
+            <p class="rp-card__sub">Latest items sold today.</p>
+          </div>
+        </div>
+
+        {% if recent_sales %}
+        <ul class="rp-list">
+          {% for sale in recent_sales %}
+          <li class="rp-list__item">
+            <div>
+              <div class="rp-list__name">{{ sale.product.name }}</div>
+              <div class="rp-list__meta">Order #{{ sale.order.id }} · {{ sale.quantity }} {{ sale.product.form }}</div>
+            </div>
+            <div class="text-end">
+              <div class="rp-amount">¢{{ sale.price }}</div>
+              <div class="rp-list__meta">{{ sale.order.created_at|time:"H:i" }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="rp-empty rp-empty--compact">
+          <p>No recent sales today</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="rp-card">
+        <div class="rp-card__head">
+          <div>
+            <h2 class="rp-card__title">Top selling</h2>
+            <p class="rp-card__sub">Best performing products today.</p>
+          </div>
+        </div>
+
+        {% if top_products %}
+        <ul class="rp-list">
+          {% for product in top_products %}
+          <li class="rp-list__item">
+            <div class="rp-list__lead">
+              <span class="rp-rank">{{ forloop.counter }}</span>
+              <div>
+                <div class="rp-list__name">{{ product.name }}</div>
+                <div class="rp-list__meta">{{ product.category }} · {{ product.form }}</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <span class="rp-count">{{ product.total_sold }} sold</span>
+              <div class="rp-list__meta mt-1">¢{{ product.price }}</div>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="rp-empty rp-empty--compact">
+          <p>No sales data available</p>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- ============ ORDERS LIST ============ -->
+    <div class="rp-card mt-3">
+
+      <div class="rp-card__head">
+        <div>
+          <h2 class="rp-card__title">All orders</h2>
+          <p class="rp-card__sub">Filter by date, status, order ID or customer.</p>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <form method="get" class="rp-filters">
+        <div class="rp-field">
+          <label for="date_filter">Date range</label>
+          <select id="date_filter" name="date_filter" class="rp-input">
+            <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Today</option>
+            <option value="yesterday" {% if date_filter == 'yesterday' %}selected{% endif %}>Yesterday</option>
+            <option value="week" {% if date_filter == 'week' %}selected{% endif %}>This week</option>
+            <option value="month" {% if date_filter == 'month' %}selected{% endif %}>This month</option>
+            <option value="all" {% if date_filter == 'all' %}selected{% endif %}>All time</option>
+          </select>
+        </div>
+
+        <div class="rp-field">
+          <label for="status_filter">Status</label>
+          <select id="status_filter" name="status_filter" class="rp-input">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All orders</option>
+            <option value="served" {% if status_filter == 'served' %}selected{% endif %}>Completed</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+          </select>
+        </div>
+
+        <div class="rp-field rp-field--grow">
+          <label for="search">Search</label>
+          <div class="rp-search">
+            <i class="bi bi-search"></i>
+            <input type="text" id="search" name="search" class="rp-search__input"
+                   placeholder="Order ID or customer" value="{{ search_query }}" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="rp-filters__actions">
+          <button type="submit" class="rp-btn rp-btn--primary">Apply</button>
+          <a href="{% url 'dashboard-order' %}" class="rp-btn rp-btn--ghost">Clear</a>
+        </div>
+      </form>
+
+      {% if orders %}
+      <div class="rp-table-wrap">
+        <table class="rp-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Cashier</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><span class="rp-order-id">#{{ order.id }}</span></td>
+
+              <td>
+                <div class="rp-person">
+                  <div class="rp-person__avatar">{{ order.customer.username|first|upper }}</div>
+                  <div class="rp-person__text">
+                    <div class="rp-person__name">{{ order.customer.get_full_name|default:order.customer.username }}</div>
+                    {% if order.customer.email %}<div class="rp-person__meta">{{ order.customer.email }}</div>{% endif %}
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <div class="rp-date">{{ order.created_at|date:"M d, Y" }}</div>
+                <div class="rp-date__time">{{ order.created_at|time:"H:i" }}</div>
+              </td>
+
+              <td><span class="rp-tag">{{ order.orderitem_set.count }} item{{ order.orderitem_set.count|pluralize }}</span></td>
+
+              <td>
+                <div class="rp-amount">¢{{ order.total_amount }}</div>
+                {% if order.amount_given %}
+                <div class="rp-date__time">Paid ¢{{ order.amount_given }}</div>
+                {% endif %}
+              </td>
+
+              <td>
+                {% if order.served %}
+                <span class="rp-badge rp-badge--success"><span class="rp-dot"></span>Completed</span>
+                {% else %}
+                <span class="rp-badge rp-badge--warning"><span class="rp-dot"></span>Pending</span>
+                {% endif %}
+              </td>
+
+              <td><span class="rp-muted">{{ order.customer.username }}</span></td>
+
+              <td class="text-end">
+                <div class="rp-row-actions">
+                  <a href="{% url 'receipt' order.pk %}" class="rp-icon-btn" title="View receipt" aria-label="View receipt" data-bs-toggle="tooltip">
+                    <i class="bi bi-receipt"></i>
+                  </a>
+                  <a href="{% url 'order-edit' order.pk %}" class="rp-icon-btn" title="Edit order" aria-label="Edit order" data-bs-toggle="tooltip">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% if not order.served %}
+                  <a href="{% url 'order-delete' order.pk %}" class="rp-icon-btn rp-icon-btn--danger rp-confirm-delete"
+                     title="Delete order" aria-label="Delete order" data-bs-toggle="tooltip">
+                    <i class="bi bi-trash"></i>
+                  </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if orders.has_other_pages %}
+      <div class="rp-pager">
+        <div class="rp-pager__info">
+          Page {{ orders.number }} of {{ orders.paginator.num_pages }}
+        </div>
+        <ul class="rp-pager__list">
+          {% if orders.has_previous %}
+          <li><a class="rp-pager__btn" href="?page={{ orders.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}" aria-label="Previous page">‹</a></li>
+          {% else %}
+          <li><span class="rp-pager__btn is-disabled">‹</span></li>
+          {% endif %}
+
+          {% for i in orders.paginator.page_range %}
+            {% if orders.number == i %}
+            <li><span class="rp-pager__btn is-active" aria-current="page">{{ i }}</span></li>
+            {% elif i > orders.number|add:"-3" and i < orders.number|add:"3" %}
+            <li><a class="rp-pager__btn" href="?page={{ i }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}">{{ i }}</a></li>
+            {% endif %}
+          {% endfor %}
+
+          {% if orders.has_next %}
+          <li><a class="rp-pager__btn" href="?page={{ orders.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value|urlencode }}{% endif %}{% endfor %}" aria-label="Next page">›</a></li>
+          {% else %}
+          <li><span class="rp-pager__btn is-disabled">›</span></li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <div class="rp-empty">
+        <div class="rp-empty__icon"><i class="bi bi-cart-x"></i></div>
+        <h3>No orders found</h3>
+        <p>Try adjusting your filters or check back later for new orders.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </section>
+</main><!-- End #main -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  // Tooltips
+  if (window.bootstrap && bootstrap.Tooltip) {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+      new bootstrap.Tooltip(el);
+    });
+  }
+
+  // Confirm before following a delete link
+  document.querySelectorAll('.rp-confirm-delete').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (!confirm('Delete this order? This cannot be undone.')) e.preventDefault();
+    });
+  });
+
+  // Auto-refresh every 30s, but never while the user is typing,
+  // has a dropdown/modal open, or the tab is hidden
+  setInterval(function () {
+    var a = document.activeElement;
+    var typing = a && /^(input|select|textarea)$/i.test(a.tagName);
+    var overlay = document.querySelector('.modal.show, .dropdown-menu.show');
+    if (document.hidden || typing || overlay) return;
+    window.location.reload();
+  }, 30000);
+});
+</script>
+
+<style>
+/* ============================================
+   Orders dashboard — uses base --rp-* tokens
+   ============================================ */
+
+.text-end { text-align: right; }
+.rp-muted { color: var(--rp-muted); font-size: 12px; }
+.mt-3 { margin-top: 20px; }
+
+/* --- Dashboard Top (Hero + Side Stats) --- */
+.rp-dashboard-top {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+@media (max-width: 992px) {
+  .rp-dashboard-top { grid-template-columns: 1fr; }
+}
+
+/* --- Hero Revenue Card --- */
+.rp-hero {
+  background: linear-gradient(135deg, var(--rp-primary), var(--rp-primary-dark));
+  color: #fff;
+  border-radius: var(--rp-radius);
+  padding: 24px 28px;
+  box-shadow: 0 4px 12px rgba(37,99,235,.2);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rp-hero__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.rp-hero__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255,255,255,.85);
+}
+.rp-hero .rp-badge {
+  background: rgba(255,255,255,.2);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.1);
+}
+.rp-hero__value {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 16px;
+}
+.rp-hero__footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: rgba(255,255,255,.9);
+}
+.rp-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rp-hero__divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(255,255,255,.3);
+}
+
+/* --- Side Stats --- */
+.rp-side-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.rp-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  flex: 1;
+}
+.rp-stat__icon {
+  width: 44px; height: 44px;
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.rp-stat__icon--primary { background: var(--rp-primary-soft); color: var(--rp-primary); }
+.rp-stat__icon--success { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-stat__icon--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+.rp-stat__body { flex: 1; min-width: 0; }
+.rp-stat__label { font-size: 12px; font-weight: 500; color: var(--rp-muted); }
+.rp-stat__value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--rp-text);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.rp-stat__sub { font-size: 12px; color: var(--rp-muted); margin-top: 2px; font-weight: 500; }
+.rp-stat__sub--warning { color: var(--rp-warning); }
+
+/* --- Card --- */
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-card__head { padding: 18px 20px 14px; }
+.rp-card__title { font-size: 16px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 13px; color: var(--rp-muted); margin: 2px 0 0; }
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  white-space: nowrap;
+}
+.rp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); color: var(--rp-text); }
+
+.rp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rp-muted);
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background .12s, color .12s;
+}
+.rp-icon-btn:hover { background: var(--rp-hover); color: var(--rp-primary); }
+.rp-icon-btn--danger:hover { background: var(--rp-danger-soft); color: var(--rp-danger); }
+
+/* --- Export menu --- */
+.rp-menu {
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(16,24,40,.12);
+  padding: 6px;
+}
+.rp-menu .dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--rp-text-2);
+}
+.rp-menu .dropdown-item i { color: var(--rp-muted); font-size: 15px; }
+.rp-menu .dropdown-item:hover { background: var(--rp-hover); color: var(--rp-text); }
+
+/* --- Filters --- */
+.rp-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px 18px;
+  border-bottom: 1px solid var(--rp-border);
+  margin: 0;
+}
+.rp-field { display: flex; flex-direction: column; gap: 5px; min-width: 160px; }
+.rp-field--grow { flex: 1; min-width: 220px; }
+.rp-field label { font-size: 12px; font-weight: 500; color: var(--rp-text-2); margin: 0; }
+.rp-input {
+  height: 40px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  background-color: var(--rp-bg);
+  font-size: 13px;
+  color: var(--rp-text);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+.rp-input:focus {
+  background-color: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  background: var(--rp-bg);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-search:focus-within {
+  background: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-search i { color: var(--rp-muted); font-size: 14px; }
+.rp-search__input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--rp-text);
+  min-width: 0;
+}
+.rp-search__input::placeholder { color: #9ca3af; }
+.rp-filters__actions { display: flex; gap: 8px; }
+.rp-filters__actions .rp-btn { height: 40px; }
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; }
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+.rp-table thead th {
+  text-align: left;
+  padding: 11px 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rp-muted);
+  background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table tbody td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle;
+  color: var(--rp-text);
+  background: transparent;
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+.rp-table tbody tr:hover td { background: #fafafb; }
+
+.rp-order-id { font-weight: 600; color: var(--rp-primary); font-variant-numeric: tabular-nums; }
+.rp-amount { font-weight: 600; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+.rp-date { color: var(--rp-text); white-space: nowrap; }
+.rp-date__time { font-size: 12px; color: var(--rp-muted); }
+.rp-row-actions { display: inline-flex; align-items: center; gap: 2px; }
+
+.rp-person { display: flex; align-items: center; gap: 10px; }
+.rp-person__avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+  flex-shrink: 0;
+}
+.rp-person__name { font-weight: 600; line-height: 1.3; }
+.rp-person__meta { font-size: 12px; color: var(--rp-muted); }
+
+.rp-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--rp-hover);
+  font-size: 12px;
+  color: var(--rp-text-2);
+  white-space: nowrap;
+}
+
+/* --- Badges --- */
+.rp-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rp-badge--success { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+
+.rp-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Pagination --- */
+.rp-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--rp-border);
+}
+.rp-pager__info { font-size: 12px; color: var(--rp-muted); }
+.rp-pager__list { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.rp-pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rp-border);
+  border-radius: 6px;
+  background: var(--rp-surface);
+  color: var(--rp-text);
+  font-size: 12px;
+  text-decoration: none;
+}
+a.rp-pager__btn:hover { background: var(--rp-hover); color: var(--rp-text); }
+.rp-pager__btn.is-active { background: var(--rp-primary); border-color: var(--rp-primary); color: #fff; }
+.rp-pager__btn.is-disabled { opacity: .4; }
+
+/* --- Split cards --- */
+.rp-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.rp-split .rp-card { margin-bottom: 0; }
+@media (max-width: 992px) { .rp-split { grid-template-columns: 1fr; } }
+
+.rp-list { list-style: none; margin: 0; padding: 0 20px 8px; border-top: 1px solid var(--rp-border); }
+.rp-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rp-border-soft);
+}
+.rp-list__item:last-child { border-bottom: none; }
+.rp-list__lead { display: flex; align-items: center; gap: 12px; }
+.rp-list__name { font-weight: 600; color: var(--rp-text); font-size: 13px; }
+.rp-list__meta { font-size: 12px; color: var(--rp-muted); margin-top: 1px; }
+
+.rp-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--rp-hover);
+  color: var(--rp-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* --- Empty state --- */
+.rp-empty { text-align: center; padding: 44px 24px 48px; }
+.rp-empty--compact { padding: 28px 24px 32px; border-top: 1px solid var(--rp-border); }
+.rp-empty__icon {
+  width: 52px; height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--rp-hover);
+  color: var(--rp-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.rp-empty h3 { font-size: 14px; font-weight: 600; color: var(--rp-text); margin: 0 0 4px; }
+.rp-empty p { font-size: 13px; color: var(--rp-muted); margin: 0; }
+
+@media (max-width: 768px) {
+  .rp-filters { flex-direction: column; align-items: stretch; }
+  .rp-filters__actions .rp-btn { flex: 1; }
+}
+</style>
+
+{% endblock %}

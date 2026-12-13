@@ -1,0 +1,24 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Products Edit Page{% endblock %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<main style="margin-top: 5rem;">
+    <div class="main" id="main">
+
+        <div class="row my-4">
+            <div class="col-md-6 offset-md-3 p-3 bg-white">
+                <h3>Update Drug</h3>
+                <hr>
+                <form method="POST" action=".">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <input class="btn btn-info mt-4" type="submit" value="Confirm">
+                </form>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+{% endblock %}

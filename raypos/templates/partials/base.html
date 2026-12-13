@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}RayPos{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Vendor -->
+  <link href="{% static 'assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+
+  <!-- Design system -->
+  <link href="{% static 'assets/css/raypos.css' %}" rel="stylesheet">
+
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body class="rp-body">
+
+  <div class="rp-layout">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="rp-sidebar" id="rpSidebar">
+      <div class="rp-sidebar__brand">
+        <a href="/" class="rp-brand">Ray<span>Pos</span></a>
+      </div>
+
+      <nav class="rp-nav">
+        {% block sidebar %}
+        <a href="#" class="rp-nav__link is-active"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+        <a href="#" class="rp-nav__link"><i class="bi bi-cart3"></i><span>Sales</span></a>
+        <a href="#" class="rp-nav__link"><i class="bi bi-box-seam"></i><span>Inventory</span></a>
+        <a href="#" class="rp-nav__link"><i class="bi bi-people"></i><span>Customers</span></a>
+        <a href="#" class="rp-nav__link"><i class="bi bi-bar-chart"></i><span>Reports</span></a>
+        <a href="#" class="rp-nav__link"><i class="bi bi-gear"></i><span>Settings</span></a>
+        {% endblock %}
+      </nav>
+
+      <div class="rp-sidebar__footer">
+        <a href="{% url 'user-register' %}" class="rp-nav__link">
+          <i class="bi bi-person-plus"></i><span>Register</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <div class="rp-main">
+
+      <!-- Topbar -->
+      <header class="rp-topbar">
+        <button class="rp-icon-btn" id="rpSidebarToggle" aria-label="Toggle menu">
+          <i class="bi bi-list"></i>
+        </button>
+
+        <div class="rp-topbar__title">{% block page_title %}{% endblock %}</div>
+
+        <div class="rp-topbar__actions">
+          {% block topbar_actions %}{% endblock %}
+          <a href="{% url 'user-register' %}" class="rp-btn rp-btn--primary">
+            <i class="bi bi-plus-lg"></i><span>New</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="rp-content">
+        {% block content %}{% endblock %}
+      </main>
+
+    </div>
+  </div>
+
+  <!-- Core JS -->
+  <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+
+  <script>
+    // Sidebar toggle
+    const toggle = document.getElementById('rpSidebarToggle');
+    const layout = document.querySelector('.rp-layout');
+    toggle?.addEventListener('click', () => layout.classList.toggle('rp-layout--collapsed'));
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

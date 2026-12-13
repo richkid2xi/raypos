@@ -1,0 +1,437 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt #{{ order.id }} | First Family Pharmacy</title>
+
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+
+  <style>
+    :root {
+      --rp-bg: #f6f7f9;
+      --rp-surface: #ffffff;
+      --rp-border: #e5e7eb;
+      --rp-border-soft: #eef0f3;
+      --rp-text: #111827;
+      --rp-text-2: #4b5563;
+      --rp-muted: #6b7280;
+      --rp-hover: #f3f4f6;
+      --rp-primary: #2563eb;
+      --rp-primary-dark: #1d4ed8;
+      --rp-primary-soft: #eff4ff;
+      --rp-success: #047857;
+      --rp-success-soft: #ecfdf5;
+      --rp-warning: #b45309;
+      --rp-warning-soft: #fffbeb;
+      --rp-radius: 12px;
+      --rp-radius-sm: 8px;
+      --rp-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--rp-bg);
+      color: var(--rp-text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+      font-size: 13px;
+    }
+
+    /* ============ TOOLBAR (screen only) ============ */
+    .toolbar {
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toolbar__top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .toolbar__title { font-size: 15px; font-weight: 600; }
+    .toolbar__sub { font-size: 12px; color: var(--rp-muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+    .toolbar__actions { display: flex; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--rp-radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .12s, border-color .12s, box-shadow .12s;
+    }
+    .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+    .btn--primary { background: var(--rp-primary); border-color: var(--rp-primary); color: #fff; }
+    .btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); }
+    .btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+    .btn--ghost:hover { background: var(--rp-hover); }
+
+    /* ============ RECEIPT ============ */
+    .receipt {
+      width: 100%;
+      max-width: 420px;
+      background: var(--rp-surface);
+      border: 1px solid var(--rp-border);
+      border-radius: var(--rp-radius);
+      box-shadow: var(--rp-shadow);
+      overflow: hidden;
+    }
+
+    .receipt__head {
+      text-align: center;
+      padding: 28px 24px 22px;
+      border-bottom: 1px dashed var(--rp-border);
+    }
+    .receipt__mark {
+      width: 40px; height: 40px;
+      margin: 0 auto 12px;
+      border-radius: 11px;
+      background: var(--rp-primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .receipt__name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+    .receipt__tag { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
+    .receipt__kind {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: var(--rp-hover);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--rp-text-2);
+    }
+
+    .receipt__body { padding: 20px 24px; }
+
+    /* --- Meta --- */
+    .meta { display: grid; gap: 9px; }
+    .meta__row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .meta__label { color: var(--rp-muted); }
+    .meta__value { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .badge--success { background: var(--rp-success-soft); color: var(--rp-success); }
+    .badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+
+    /* --- Section --- */
+    .section-label {
+      margin: 22px 0 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--rp-muted);
+    }
+
+    /* --- Items --- */
+    .items { width: 100%; border-collapse: collapse; }
+    .items th {
+      padding: 8px 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--rp-muted);
+      text-align: left;
+      border-bottom: 1px solid var(--rp-border);
+    }
+    .items td {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rp-border-soft);
+      vertical-align: top;
+      font-variant-numeric: tabular-nums;
+    }
+    .items tr:last-child td { border-bottom: none; }
+    .items .num { text-align: right; white-space: nowrap; }
+    .items .qty { text-align: center; color: var(--rp-text-2); padding: 10px 8px; }
+    .items th.qty { text-align: center; padding: 8px; }
+    .items .name { font-weight: 600; padding-right: 8px; }
+    .items .unit { color: var(--rp-muted); }
+    .items .line { font-weight: 600; }
+
+    /* --- Totals --- */
+    .totals {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--rp-border);
+      display: grid;
+      gap: 7px;
+    }
+    .totals__row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--rp-text-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .totals__row--grand {
+      margin-top: 6px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rp-border);
+      color: var(--rp-text);
+      font-size: 14px;
+      font-weight: 600;
+      align-items: baseline;
+    }
+    .totals__row--grand strong {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    /* --- Payment --- */
+    .payment {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: var(--rp-radius-sm);
+      background: var(--rp-hover);
+      display: grid;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .payment__row { display: flex; justify-content: space-between; color: var(--rp-text-2); }
+    .payment__row strong { color: var(--rp-text); font-weight: 600; }
+    .payment__row--change {
+      margin-top: 4px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--rp-border);
+      color: var(--rp-text);
+      font-weight: 600;
+    }
+
+    /* --- Footer --- */
+    .receipt__foot {
+      padding: 20px 24px 24px;
+      text-align: center;
+      border-top: 1px dashed var(--rp-border);
+    }
+    .thanks { font-size: 14px; font-weight: 600; }
+    .foot-note { margin-top: 6px; font-size: 11px; line-height: 1.55; color: var(--rp-muted); }
+    .ref {
+      margin-top: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: .12em;
+      color: var(--rp-text-2);
+    }
+    .printed { margin-top: 10px; font-size: 10px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+
+    /* ============ PRINT ============ */
+    @page { margin: 8mm; }
+    @media print {
+      body { background: #fff; padding: 0; display: block; }
+      .toolbar { display: none !important; }
+      .receipt {
+        max-width: 100%;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .receipt__mark,
+      .badge,
+      .payment,
+      .receipt__kind {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 16px 12px 32px; }
+      .toolbar__actions .btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ TOOLBAR ============ -->
+  <div class="toolbar">
+    <div class="toolbar__top">
+      <div>
+        <div class="toolbar__title">Receipt #{{ order.id }}</div>
+        <div class="toolbar__sub">{{ now|date:"M d, Y · H:i" }}</div>
+      </div>
+      <div class="toolbar__actions">
+        <a href="{% url 'dashboard-order' %}" class="btn btn--ghost">
+          <i class="bi bi-arrow-left"></i><span>Orders</span>
+        </a>
+        <a href="{% url 'pos' %}" class="btn btn--ghost">
+          <i class="bi bi-upc-scan"></i><span>New sale</span>
+        </a>
+        <button type="button" class="btn btn--primary" onclick="window.print()">
+          <i class="bi bi-printer"></i><span>Print</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RECEIPT ============ -->
+  <article class="receipt">
+
+    <header class="receipt__head">
+      <div class="receipt__mark"><i class="bi bi-capsule"></i></div>
+      <div class="receipt__name">First Family Pharmacy</div>
+      <div class="receipt__tag">Your health, our priority</div>
+      <div class="receipt__kind">SALES RECEIPT</div>
+    </header>
+
+    <div class="receipt__body">
+
+      <!-- Order info -->
+      <div class="meta">
+        <div class="meta__row">
+          <span class="meta__label">Receipt no.</span>
+          <span class="meta__value">#{{ order.id }}</span>
+        </div>
+        <div class="meta__row">
+          <span class="meta__label">Date</span>
+          <span class="meta__value">{{ order.created_at|date:"M d, Y · H:i" }}</span>
+        </div>
+        <div class="meta__row">
+          <span class="meta__label">Served by</span>
+          <span class="meta__value">{{ order.customer.get_full_name|default:order.customer.username }}</span>
+        </div>
+        <div class="meta__row">
+          <span class="meta__label">Status</span>
+          <span class="meta__value">
+            {% if order.served %}
+            <span class="badge badge--success">Completed</span>
+            {% else %}
+            <span class="badge badge--warning">Pending</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <!-- Items -->
+      <div class="section-label">Items purchased</div>
+      <table class="items">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="qty">Qty</th>
+            <th class="num">Price</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td class="name">{{ item.product.name }}</td>
+            <td class="qty">{{ item.quantity }}</td>
+            <td class="num unit">¢{{ item.product.price }}</td>
+            <td class="num line">¢{{ item.price }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <!-- Totals -->
+      <div class="totals">
+        <div class="totals__row">
+          <span>Subtotal</span>
+          <span>¢{{ subtotal|floatformat:2 }}</span>
+        </div>
+        {% if tax_amount > 0 %}
+        <div class="totals__row">
+          <span>Tax ({{ tax_rate|floatformat:0 }}%)</span>
+          <span>¢{{ tax_amount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        <div class="totals__row totals__row--grand">
+          <span>Total</span>
+          <strong>¢{{ total_amount|floatformat:2 }}</strong>
+        </div>
+      </div>
+
+      <!-- Payment -->
+      {% if order.served and order.amount_given %}
+      <div class="payment">
+        <div class="payment__row">
+          <span>Payment method</span>
+          <strong>Cash</strong>
+        </div>
+        <div class="payment__row">
+          <span>Amount given</span>
+          <strong>¢{{ order.amount_given|floatformat:2 }}</strong>
+        </div>
+        <div class="payment__row payment__row--change">
+          <span>Change</span>
+          <span>¢{{ order.change|floatformat:2 }}</span>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <footer class="receipt__foot">
+      <div class="thanks">Thank you for your purchase</div>
+      <div class="foot-note">Prescription drugs are non-returnable for safety reasons.</div>
+      <div class="foot-note">Inquiries: 0594096378 · www.medicarepharmacy.com</div>
+      <div class="ref">{{ order.id }}-{{ order.created_at|date:"Ymd" }}</div>
+      <div class="printed">Printed {{ now|date:"M d, Y · H:i:s" }}</div>
+    </footer>
+
+  </article>
+
+  <script>
+    // ?autoPrint=true opens the print dialog on load
+    document.addEventListener('DOMContentLoaded', function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('autoPrint') === 'true') {
+        setTimeout(function () { window.print(); }, 600);
+      }
+    });
+  </script>
+</body>
+</html>

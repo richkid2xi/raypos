@@ -1,0 +1,239 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Edit Order #{{ order.id|default:"" }} | Pharmacy{% endblock %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<main id="main" class="main">
+
+  <!-- ============ PAGE HEADER ============ -->
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>Edit order{% if order %} <span class="rp-title-id">#{{ order.id }}</span>{% endif %}</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Pharmacy</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'dashboard-order' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Edit</li>
+          </ol>
+        </nav>
+      </div>
+
+      <a href="{% url 'dashboard-order' %}" class="rp-btn rp-btn--ghost">
+        <i class="bi bi-arrow-left"></i> Back to orders
+      </a>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="rp-edit">
+
+      <!-- ============ ORDER ITEMS ============ -->
+      <div class="rp-card">
+        <div class="rp-card__head">
+          <div>
+            <h2 class="rp-card__title">Products in this order</h2>
+            <p class="rp-card__sub">Items are read-only. Update the order details on the right.</p>
+          </div>
+        </div>
+
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="text-end">Price / unit</th>
+                <th class="text-end">Quantity</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td>
+                  <div class="rp-product">
+                    <div class="rp-product__icon"><i class="bi bi-capsule"></i></div>
+                    <div class="rp-product__name">{{ item.product.name }}</div>
+                  </div>
+                </td>
+                <td class="text-end"><span class="rp-num">¢{{ item.product.price }}</span></td>
+                <td class="text-end"><span class="rp-num">{{ item.quantity }}</span></td>
+                <td class="text-end"><span class="rp-num rp-num--strong">¢{{ item.price }}</span></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="rp-table__empty">No items in this order.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============ UPDATE FORM ============ -->
+      <div class="rp-card">
+        <div class="rp-card__head">
+          <div>
+            <h2 class="rp-card__title">Update order</h2>
+            <p class="rp-card__sub">Review the details, then confirm your changes.</p>
+          </div>
+        </div>
+
+        <form method="POST" action="." class="rp-edit__form">
+          {% csrf_token %}
+          <div class="rp-form">{{ form|crispy }}</div>
+
+          <div class="rp-edit__actions">
+            <a href="{% url 'dashboard-order' %}" class="rp-btn rp-btn--ghost">Cancel</a>
+            <button type="submit" class="rp-btn rp-btn--primary">
+              <i class="bi bi-check2-circle"></i> Confirm changes
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<style>
+/* ============================================
+   Order edit — uses base --rp-* tokens
+   ============================================ */
+
+.text-end { text-align: right; }
+.rp-title-id { color: var(--rp-primary); font-variant-numeric: tabular-nums; }
+
+/* --- Layout --- */
+.rp-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  .rp-edit { grid-template-columns: 1fr; }
+}
+
+/* --- Card --- */
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-card__head { padding: 18px 20px 14px; }
+.rp-card__title { font-size: 16px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 13px; color: var(--rp-muted); margin: 2px 0 0; }
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  white-space: nowrap;
+}
+.rp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); color: var(--rp-text); }
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; border-top: 1px solid var(--rp-border); }
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+.rp-table thead th {
+  text-align: left;
+  padding: 11px 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rp-muted);
+  background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table tbody td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle;
+  color: var(--rp-text);
+  background: transparent;
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+.rp-table tbody tr:hover td { background: #fafafb; }
+.rp-table__empty { text-align: center; color: var(--rp-muted); padding: 32px 20px !important; }
+
+.rp-product { display: flex; align-items: center; gap: 12px; }
+.rp-product__icon {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.rp-product__name { font-weight: 600; color: var(--rp-text); }
+.rp-num { font-variant-numeric: tabular-nums; color: var(--rp-text-2); }
+.rp-num--strong { font-weight: 600; color: var(--rp-text); }
+
+/* --- Form --- */
+.rp-edit__form { padding: 4px 20px 20px; border-top: 1px solid var(--rp-border); padding-top: 18px; }
+.rp-form .mb-3, .rp-form .form-group { margin-bottom: 14px !important; }
+.rp-form label, .rp-form .form-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rp-text-2);
+  margin-bottom: 4px;
+}
+.rp-form .form-control,
+.rp-form .form-select {
+  font-size: 13px;
+  border-color: var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  min-height: 38px;
+}
+.rp-form .form-control:focus,
+.rp-form .form-select:focus {
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-form .form-check-input:checked {
+  background-color: var(--rp-primary);
+  border-color: var(--rp-primary);
+}
+.rp-form .invalid-feedback, .rp-form .text-danger { font-size: 12px; }
+
+.rp-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rp-border-soft);
+}
+@media (max-width: 576px) {
+  .rp-edit__actions .rp-btn { flex: 1; }
+}
+</style>
+
+{% endblock %}

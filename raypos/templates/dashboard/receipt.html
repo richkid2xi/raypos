@@ -1,0 +1,387 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Order #{{ order.id }} | Cashier{% endblock %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+<main id="main" class="main">
+
+  <!-- ============ PAGE HEADER ============ -->
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>Cashier <span class="rp-title-id">#{{ order.id }}</span></h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Pharmacy</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'dashboard-order' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Payment</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div class="rp-actions">
+        {% if order.served %}
+        <span class="rp-badge rp-badge--success"><span class="rp-dot"></span>Completed</span>
+        {% else %}
+        <span class="rp-badge rp-badge--warning"><span class="rp-dot"></span>Awaiting payment</span>
+        {% endif %}
+        <a class="rp-btn rp-btn--ghost" href="{% url 'cart_view' %}">
+          <i class="bi bi-check2"></i> Done
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+
+    {% if messages %}
+    <div class="rp-messages">
+      {% for message in messages %}
+      <div class="rp-alert rp-alert--{{ message.tags }}">
+        <i class="bi bi-info-circle"></i>
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="rp-cashier">
+
+      <!-- ============ LEFT: ITEMS ============ -->
+      <div class="rp-card">
+        <div class="rp-card__head">
+          <div>
+            <h2 class="rp-card__title">Order items</h2>
+            <p class="rp-card__sub">{{ items|length }} item{{ items|length|pluralize }} in this order.</p>
+          </div>
+        </div>
+
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Unit price</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td>
+                  <div class="rp-product">
+                    <div class="rp-product__icon"><i class="bi bi-capsule"></i></div>
+                    <div class="rp-product__name">{{ item.product.name }}</div>
+                  </div>
+                </td>
+                <td class="text-end"><span class="rp-num">{{ item.quantity }}</span></td>
+                <td class="text-end"><span class="rp-num">¢{{ item.product.price }}</span></td>
+                <td class="text-end"><span class="rp-num rp-num--strong">¢{{ item.price }}</span></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="rp-table__empty">No items in this order.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rp-total">
+          <span>Total</span>
+          <strong>¢{{ order.total_amount }}</strong>
+        </div>
+      </div>
+
+      <!-- ============ RIGHT: DETAILS + PAYMENT ============ -->
+      <aside class="rp-cashier__side">
+
+        <!-- Order details -->
+        <div class="rp-card">
+          <div class="rp-card__head">
+            <h2 class="rp-card__title">Order details</h2>
+          </div>
+          <dl class="rp-meta">
+            <div class="rp-meta__row">
+              <dt>Order ID</dt>
+              <dd>#{{ order.id }}</dd>
+            </div>
+            <div class="rp-meta__row">
+              <dt>Customer</dt>
+              <dd>{{ order.customer.username }}</dd>
+            </div>
+            <div class="rp-meta__row">
+              <dt>Created</dt>
+              <dd>{{ order.created_at|date:"M d, Y" }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Payment -->
+        <div class="rp-card">
+          <div class="rp-card__head">
+            <h2 class="rp-card__title">Payment</h2>
+            <p class="rp-card__sub">
+              {% if order.served %}Payment received.{% else %}Enter the amount given to complete this order.{% endif %}
+            </p>
+          </div>
+
+          <form method="post" class="rp-pay">
+            {% csrf_token %}
+            <div class="rp-form">{{ form|crispy }}</div>
+            <button class="rp-btn rp-btn--primary rp-btn--lg rp-btn--block" type="submit">
+              <i class="bi bi-check2-circle"></i> Submit payment
+            </button>
+          </form>
+
+          {% if order.served %}
+          <div class="rp-paid">
+            <div class="rp-paid__row">
+              <span>Amount given</span>
+              <strong>¢{{ order.amount_given }}</strong>
+            </div>
+            <div class="rp-paid__row rp-paid__row--change">
+              <span>Change</span>
+              <strong>¢{{ order.change }}</strong>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+      </aside>
+    </div>
+
+  </section>
+</main><!-- End #main -->
+
+<style>
+/* ============================================
+   Cashier — uses base --rp-* tokens
+   ============================================ */
+
+.text-end { text-align: right; }
+.rp-title-id { color: var(--rp-primary); font-variant-numeric: tabular-nums; }
+.rp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* --- Layout --- */
+.rp-cashier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  align-items: start;
+}
+.rp-cashier__side { display: flex; flex-direction: column; gap: 20px; }
+@media (max-width: 1200px) {
+  .rp-cashier { grid-template-columns: 1fr; }
+}
+
+/* --- Card --- */
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-card__head { padding: 18px 20px 14px; }
+.rp-card__title { font-size: 16px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 13px; color: var(--rp-muted); margin: 2px 0 0; }
+
+/* --- Alerts --- */
+.rp-messages { margin-bottom: 16px; }
+.rp-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--rp-radius-sm);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  font-size: 13px;
+}
+.rp-alert + .rp-alert { margin-top: 10px; }
+.rp-alert--info    { border-color: #bfdbfe; background: var(--rp-primary-soft); color: #1e40af; }
+.rp-alert--success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.rp-alert--error,
+.rp-alert--danger  { border-color: #fecaca; background: var(--rp-danger-soft); color: #991b1b; }
+.rp-alert--warning { border-color: #fde68a; background: var(--rp-warning-soft); color: #92400e; }
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+  white-space: nowrap;
+}
+.rp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); color: var(--rp-text); }
+.rp-btn--lg { padding: 12px 16px; font-size: 14px; font-weight: 600; }
+.rp-btn--block { width: 100%; }
+
+/* --- Badges --- */
+.rp-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rp-badge--success { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; border-top: 1px solid var(--rp-border); }
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+.rp-table thead th {
+  text-align: left;
+  padding: 11px 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rp-muted);
+  background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table tbody td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle;
+  color: var(--rp-text);
+  background: transparent;
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+.rp-table__empty { text-align: center; color: var(--rp-muted); padding: 32px 20px !important; }
+
+.rp-product { display: flex; align-items: center; gap: 12px; }
+.rp-product__icon {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.rp-product__name { font-weight: 600; color: var(--rp-text); }
+.rp-num { font-variant-numeric: tabular-nums; color: var(--rp-text-2); }
+.rp-num--strong { font-weight: 600; color: var(--rp-text); }
+
+/* --- Total bar --- */
+.rp-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16px 20px;
+  border-top: 1px solid var(--rp-border);
+  background: #fafafb;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--rp-text-2);
+}
+.rp-total strong {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--rp-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Order details --- */
+.rp-meta { margin: 0; padding: 0 20px 14px; border-top: 1px solid var(--rp-border); }
+.rp-meta__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rp-border-soft);
+}
+.rp-meta__row:last-child { border-bottom: none; padding-bottom: 2px; }
+.rp-meta dt { font-size: 13px; font-weight: 400; color: var(--rp-muted); }
+.rp-meta dd { margin: 0; font-size: 13px; font-weight: 500; color: var(--rp-text); text-align: right; }
+
+/* --- Payment --- */
+.rp-pay { padding: 16px 20px 20px; border-top: 1px solid var(--rp-border); }
+.rp-pay .rp-btn { margin-top: 6px; }
+.rp-form .mb-3, .rp-form .form-group, .rp-form p { margin-bottom: 14px !important; }
+.rp-form label, .rp-form .form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rp-text-2);
+  margin-bottom: 4px;
+}
+.rp-form input[type="text"],
+.rp-form input[type="number"],
+.rp-form .form-control,
+.rp-form .form-select {
+  width: 100%;
+  font-size: 14px;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  min-height: 40px;
+  padding: 0 12px;
+  outline: none;
+}
+.rp-form input:focus,
+.rp-form .form-control:focus,
+.rp-form .form-select:focus {
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-form .invalid-feedback, .rp-form .text-danger { font-size: 12px; }
+
+/* --- Paid summary --- */
+.rp-paid {
+  margin: 0 20px 20px;
+  padding: 14px 16px;
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-success-soft);
+  display: grid;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-paid__row { display: flex; justify-content: space-between; font-size: 13px; color: var(--rp-success); }
+.rp-paid__row strong { font-weight: 600; }
+.rp-paid__row--change {
+  padding-top: 9px;
+  border-top: 1px dashed rgba(4,120,87,.3);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rp-paid__row--change strong { font-size: 18px; }
+</style>
+
+{% endblock %}

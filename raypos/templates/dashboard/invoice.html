@@ -1,0 +1,818 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}New Invoice | Pharmacy{% endblock %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block content %}
+
+<main id="main" class="main">
+
+  <!-- ============ PAGE HEADER ============ -->
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>Invoice #{{ invoice.id }}</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'dashboard-products' %}">Products</a></li>
+            <li class="breadcrumb-item active">Invoice #{{ invoice.id }}</li>
+          </ol>
+        </nav>
+      </div>
+      <span class="rp-badge rp-badge--info">
+        <i class="bi bi-receipt"></i> Draft invoice
+      </span>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="rp-invoice-layout">
+
+      <!-- ============ LEFT: ITEMS & STATS ============ -->
+      <div class="rp-invoice-main">
+
+        <!-- Snapshot strip -->
+        <div class="rp-invoice-snapshot">
+          <div class="rp-snapshot-item">
+            <div class="rp-snapshot-item__label">Products</div>
+            <div class="rp-snapshot-item__value">{{ item_count }}</div>
+          </div>
+          <div class="rp-snapshot-item">
+            <div class="rp-snapshot-item__label">Gross</div>
+            <div class="rp-snapshot-item__value">¢{{ total_gross|default:0|floatformat:2 }}</div>
+          </div>
+          <div class="rp-snapshot-item">
+            <div class="rp-snapshot-item__label">Net Sales</div>
+            <div class="rp-snapshot-item__value">¢{{ total_net|default:0|floatformat:2 }}</div>
+          </div>
+          <div class="rp-snapshot-item rp-snapshot-item--accent">
+            <div class="rp-snapshot-item__label">Profit</div>
+            <div class="rp-snapshot-item__value">¢{{ total_profit|default:0|floatformat:2 }}</div>
+            <span class="rp-snapshot-item__pill">{{ overall_margin|default:0|floatformat:1 }}% margin</span>
+          </div>
+        </div>
+
+        <!-- Line items card -->
+        <div class="rp-card">
+          <div class="rp-card__head">
+            <div>
+              <h2 class="rp-card__title">Invoice items</h2>
+              <p class="rp-card__sub">Products added to this invoice</p>
+            </div>
+            <div class="dropdown">
+              <button class="rp-btn rp-btn--ghost rp-btn--sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-download"></i> Export
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end rp-menu">
+                <li><a class="dropdown-item" href="#"><i class="bi bi-file-pdf"></i> PDF</a></li>
+                <li><a class="dropdown-item" href="#"><i class="bi bi-file-excel"></i> Excel</a></li>
+                <li><a class="dropdown-item" href="#"><i class="bi bi-printer"></i> Print</a></li>
+              </ul>
+            </div>
+          </div>
+
+          {% if item %}
+          <div class="rp-table-wrap">
+            <table class="rp-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th class="text-center">Qty</th>
+                  <th class="text-end">Cost</th>
+                  <th class="text-end">Selling</th>
+                  <th class="text-end">Gross</th>
+                  <th class="text-end">Profit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for invoice_item in item %}
+                <tr>
+                  <td>
+                    <div class="rp-product">
+                      <div class="rp-product__icon"><i class="bi bi-capsule"></i></div>
+                      <div>
+                        <div class="rp-product__name">{{ invoice_item.product.name }}</div>
+                        <div class="rp-product__meta">{{ invoice_item.product.category }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <span class="rp-qty-badge">{{ invoice_item.quantity }}</span>
+                  </td>
+                  <td class="text-end">
+                    <span class="rp-muted">¢{{ invoice_item.cost_price|floatformat:2 }}</span>
+                  </td>
+                  <td class="text-end">
+                    <span class="rp-price">¢{{ invoice_item.selling_price|floatformat:2 }}</span>
+                  </td>
+                  <td class="text-end">
+                    <span class="rp-amount">¢{{ invoice_item.gross_item|floatformat:2 }}</span>
+                  </td>
+                  <td class="text-end">
+                    {% if invoice_item.selling_price > invoice_item.cost_price %}
+                      <span class="rp-badge rp-badge--success">
+                        +¢{% widthratio invoice_item.selling_price 1 invoice_item.quantity %}
+                      </span>
+                    {% else %}
+                      <span class="rp-badge rp-badge--danger">Loss</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="rp-empty">
+            <div class="rp-empty__icon"><i class="bi bi-inbox"></i></div>
+            <h3>No items added yet</h3>
+            <p>Start adding products using the form on the right.</p>
+          </div>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- ============ RIGHT: ADD PRODUCT FORM ============ -->
+      <aside class="rp-invoice-side">
+        <div class="rp-card rp-form-panel">
+
+          <div class="rp-form-panel__header">
+            <div class="rp-form-panel__icon"><i class="bi bi-plus-circle"></i></div>
+            <div>
+              <h3 class="rp-form-panel__title">Add product</h3>
+              <p class="rp-form-panel__sub">Search and enter invoice line details</p>
+            </div>
+          </div>
+
+          {% if messages %}
+          <div class="rp-form-panel__messages">
+            {% for message in messages %}
+            <div class="rp-alert rp-alert--{{ message.tags }}">
+              <i class="bi {% if message.tags == 'success' %}bi-check-circle{% else %}bi-exclamation-triangle{% endif %}"></i>
+              <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <form method="POST" class="rp-form" novalidate>
+            {% csrf_token %}
+
+            <!-- Product (autocomplete) -->
+            <div class="rp-field">
+              <label class="rp-label" for="{{ form.product.id_for_label }}">
+                <i class="bi bi-search"></i> Product
+              </label>
+              {{ form.product }}
+              <div class="rp-help">Search by name, category, or form</div>
+              {% if form.product.errors %}
+                <div class="rp-error">{{ form.product.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Quantity -->
+            <div class="rp-field">
+              <label class="rp-label" for="{{ form.quantity.id_for_label }}">
+                <i class="bi bi-box-seam"></i> Quantity
+              </label>
+              {{ form.quantity }}
+              {% if form.quantity.errors %}
+                <div class="rp-error">{{ form.quantity.errors }}</div>
+              {% endif %}
+            </div>
+
+            <!-- Prices row -->
+            <div class="rp-field-row">
+              <div class="rp-field">
+                <label class="rp-label" for="{{ form.cost_price.id_for_label }}">
+                  <i class="bi bi-arrow-down"></i> Cost price
+                </label>
+                <div class="rp-input-group">
+                  <span class="rp-input-prefix">¢</span>
+                  {{ form.cost_price }}
+                </div>
+                {% if form.cost_price.errors %}
+                  <div class="rp-error">{{ form.cost_price.errors }}</div>
+                {% endif %}
+              </div>
+
+              <div class="rp-field">
+                <label class="rp-label" for="{{ form.selling_price.id_for_label }}">
+                  <i class="bi bi-arrow-up"></i> Selling price
+                </label>
+                <div class="rp-input-group">
+                  <span class="rp-input-prefix">¢</span>
+                  {{ form.selling_price }}
+                </div>
+                {% if form.selling_price.errors %}
+                  <div class="rp-error">{{ form.selling_price.errors }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Live preview -->
+            <div class="rp-profit-preview" id="profitPreview">
+              <div class="rp-profit-preview__row">
+                <div class="rp-profit-preview__cell">
+                  <div class="rp-profit-preview__label">Gross</div>
+                  <div class="rp-profit-preview__value" id="grossAmount">¢0.00</div>
+                </div>
+                <div class="rp-profit-preview__cell">
+                  <div class="rp-profit-preview__label">Profit</div>
+                  <div class="rp-profit-preview__value rp-text--success" id="profitAmount">¢0.00</div>
+                </div>
+                <div class="rp-profit-preview__cell">
+                  <div class="rp-profit-preview__label">Margin</div>
+                  <div class="rp-profit-preview__value rp-text--primary" id="profitMargin">0.0%</div>
+                </div>
+              </div>
+              <div class="rp-profit-preview__bar">
+                <div class="rp-profit-preview__fill" id="marginBar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Expiry with Flatpickr -->
+            <!-- Expiry with Flatpickr -->
+            <div class="rp-field">
+              <label class="rp-label" for="{{ form.expiry.id_for_label }}">
+                <i class="bi bi-calendar"></i> Expiry date
+              </label>
+              <div class="rp-date-wrap">
+                {# Django renders the actual input; Flatpickr will attach to it #}
+                {{ form.expiry }}
+                <i class="bi bi-calendar-event rp-date-icon"></i>
+              </div>
+              {% if form.expiry.errors %}
+                <div class="rp-error">{{ form.expiry.errors }}</div>
+              {% endif %}
+            </div>
+
+            <button type="submit" class="rp-btn rp-btn--primary rp-btn--block rp-btn--lg">
+              <i class="bi bi-plus-circle"></i> Add to invoice
+            </button>
+          </form>
+
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+</main><!-- End #main -->
+
+<!-- Include Django Autocomplete Light static files -->
+{{ form.media }}
+
+<!-- Flatpickr for the Date Picker -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  // ==========================================
+  // 🔹 FLATPICKR DATE PICKER
+  // ==========================================
+  const expiryInput = document.getElementById('{{ form.expiry.id_for_label }}');
+  if (expiryInput) {
+    flatpickr(expiryInput, {
+      dateFormat: "Y-m-d", // Matches Django's expected format
+      altInput: true,
+      altFormat: "F j, Y", // What the user sees (e.g. October 24, 2026)
+      allowInput: true,
+      minDate: "today", // Prevent selecting past dates
+      disableMobile: true // Forces the nice UI on mobile too
+    });
+  }
+
+  // ==========================================
+  // 🔹 LIVE PROFIT PREVIEW
+  // ==========================================
+  const costField     = document.querySelector('#id_cost_price');
+  const sellingField  = document.querySelector('#id_selling_price');
+  const qtyField      = document.querySelector('#id_quantity');
+  const grossAmount   = document.querySelector('#grossAmount');
+  const profitAmount  = document.querySelector('#profitAmount');
+  const profitMargin  = document.querySelector('#profitMargin');
+  const marginBar     = document.querySelector('#marginBar');
+
+  function calculate() {
+    if (!costField || !sellingField || !qtyField) return;
+
+    const cost    = parseFloat(costField.value)    || 0;
+    const selling = parseFloat(sellingField.value) || 0;
+    const qty     = parseInt(qtyField.value)       || 0;
+
+    const gross   = cost * qty;
+    const profit  = (selling - cost) * qty;
+    const margin  = cost > 0 ? ((selling - cost) / cost) * 100 : 0;
+
+    grossAmount.textContent  = '¢' + gross.toFixed(2);
+    profitAmount.textContent = '¢' + profit.toFixed(2);
+    profitMargin.textContent = margin.toFixed(1) + '%';
+
+    // Color states
+    if (profit > 0) {
+      profitAmount.className = 'rp-profit-preview__value rp-text--success';
+      profitMargin.className = 'rp-profit-preview__value rp-text--success';
+      marginBar.style.background = 'var(--rp-success)';
+    } else if (profit < 0) {
+      profitAmount.className = 'rp-profit-preview__value rp-text--danger';
+      profitMargin.className = 'rp-profit-preview__value rp-text--danger';
+      marginBar.style.background = 'var(--rp-danger)';
+    } else {
+      profitAmount.className = 'rp-profit-preview__value rp-text--warning';
+      profitMargin.className = 'rp-profit-preview__value rp-text--warning';
+      marginBar.style.background = 'var(--rp-warning)';
+    }
+
+    // Bar width (cap at 100%)
+    marginBar.style.width = Math.min(Math.max(margin, 0), 100) + '%';
+  }
+
+  if (costField)    costField.addEventListener('input', calculate);
+  if (sellingField) sellingField.addEventListener('input', calculate);
+  if (qtyField)     qtyField.addEventListener('input', calculate);
+
+  calculate(); // Initial
+
+  // ---- Tooltips (if any) ----
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+    if (window.bootstrap && bootstrap.Tooltip) new bootstrap.Tooltip(el);
+  });
+});
+</script>
+
+<style>
+/* ============================================
+   Invoice — line-item + form panel
+   ============================================ */
+
+.text-end { text-align: right; }
+.text-center { text-align: center; }
+.rp-muted { color: var(--rp-muted); }
+.rp-text--success { color: var(--rp-success); }
+.rp-text--danger  { color: var(--rp-danger); }
+.rp-text--warning { color: var(--rp-warning); }
+.rp-text--primary { color: var(--rp-primary); }
+
+/* --- Page layout --- */
+.rp-invoice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  .rp-invoice-layout { grid-template-columns: 1fr; }
+}
+
+/* --- Snapshot strip --- */
+.rp-invoice-snapshot {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--rp-border);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: var(--rp-shadow);
+}
+.rp-snapshot-item {
+  padding: 16px 18px;
+  background: var(--rp-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rp-snapshot-item--accent {
+  background: linear-gradient(135deg, var(--rp-primary), var(--rp-primary-dark));
+  color: #fff;
+}
+.rp-snapshot-item__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rp-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 4px;
+}
+.rp-snapshot-item--accent .rp-snapshot-item__label {
+  color: rgba(255,255,255,.85);
+}
+.rp-snapshot-item__value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--rp-text);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.rp-snapshot-item--accent .rp-snapshot-item__value { color: #fff; }
+.rp-snapshot-item__pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  background: rgba(255,255,255,.2);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  align-self: flex-start;
+}
+
+@media (max-width: 768px) {
+  .rp-invoice-snapshot { grid-template-columns: 1fr 1fr; }
+  .rp-snapshot-item { border-bottom: 1px solid var(--rp-border); }
+}
+
+/* --- Card --- */
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rp-card__title { font-size: 15px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 12px; color: var(--rp-muted); margin: 2px 0 0; }
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; }
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 0;
+}
+.rp-table thead th {
+  text-align: left;
+  padding: 11px 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rp-muted);
+  background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table thead th.text-center { text-align: center; }
+.rp-table tbody td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle;
+  color: var(--rp-text);
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+
+/* --- Product cell --- */
+.rp-product { display: flex; align-items: center; gap: 12px; }
+.rp-product__icon {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.rp-product__name { font-weight: 600; color: var(--rp-text); }
+.rp-product__meta { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
+
+/* --- Qty badge --- */
+.rp-qty-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Amounts --- */
+.rp-price { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-amount { font-weight: 600; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+
+/* --- Badges --- */
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rp-badge--success { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
+.rp-badge--danger  { background: var(--rp-danger-soft);  color: var(--rp-danger); }
+.rp-badge--info    { background: var(--rp-primary-soft); color: var(--rp-primary); }
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: var(--rp-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); }
+.rp-btn--sm { padding: 6px 11px; font-size: 12px; }
+.rp-btn--lg { padding: 12px 16px; font-size: 14px; font-weight: 600; }
+.rp-btn--block { width: 100%; }
+
+/* --- Dropdown menu --- */
+.rp-menu {
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(16,24,40,.12);
+  padding: 6px;
+}
+.rp-menu .dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--rp-text-2);
+}
+.rp-menu .dropdown-item i { color: var(--rp-muted); font-size: 15px; }
+.rp-menu .dropdown-item:hover { background: var(--rp-hover); color: var(--rp-text); }
+
+/* --- Empty state --- */
+.rp-empty { text-align: center; padding: 48px 24px; }
+.rp-empty__icon {
+  width: 56px; height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--rp-hover);
+  color: var(--rp-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+}
+.rp-empty h3 { font-size: 14px; font-weight: 600; color: var(--rp-text); margin: 0 0 4px; }
+.rp-empty p { font-size: 13px; color: var(--rp-muted); margin: 0; }
+
+/* --- Form panel --- */
+.rp-invoice-side { position: sticky; top: 84px; }
+@media (max-width: 1200px) { .rp-invoice-side { position: static; } }
+
+.rp-form-panel { padding: 0; }
+.rp-form-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--rp-border);
+}
+.rp-form-panel__icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: var(--rp-primary-soft);
+  color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.rp-form-panel__title { font-size: 15px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-form-panel__sub { font-size: 12px; color: var(--rp-muted); margin: 2px 0 0; }
+
+.rp-form-panel__messages { padding: 14px 20px 0; }
+
+/* --- Form --- */
+.rp-form { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.rp-field { display: flex; flex-direction: column; gap: 6px; }
+.rp-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rp-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rp-text-2);
+}
+.rp-label i { color: var(--rp-muted); font-size: 13px; }
+.rp-help { font-size: 11px; color: var(--rp-muted); }
+.rp-error { font-size: 11px; color: var(--rp-danger); }
+
+/* Native form control overrides */
+.rp-form .form-control,
+.rp-form .form-select {
+  height: 42px;
+  font-size: 13px;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-bg);
+  padding: 0 12px;
+  color: var(--rp-text);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+  width: 100%;
+}
+.rp-form .form-control:focus,
+.rp-form .form-select:focus {
+  background: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  outline: none;
+}
+
+/* Input with prefix */
+.rp-input-group {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-bg);
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-input-group:focus-within {
+  background: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-input-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--rp-hover);
+  color: var(--rp-muted);
+  font-size: 13px;
+  border-right: 1px solid var(--rp-border);
+}
+.rp-input-group .form-control {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* --- Custom Date Wrapper for Flatpickr --- */
+.rp-date-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.rp-date-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px 0 38px;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-date-input:focus {
+  background: var(--rp-surface);
+  border-color: var(--rp-primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-date-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--rp-muted);
+  font-size: 15px;
+  pointer-events: none; /* Lets clicks pass through to the input */
+}
+
+/* --- Select2 override (autocomplete) --- */
+.select2-container--default .select2-selection--single {
+  height: 42px !important;
+  border: 1px solid var(--rp-border) !important;
+  border-radius: var(--rp-radius-sm) !important;
+  background: var(--rp-bg) !important;
+  padding: 0 12px !important;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.select2-container--default .select2-selection--single:focus,
+.select2-container--default.select2-container--focus .select2-selection--single {
+  background: var(--rp-surface) !important;
+  border-color: var(--rp-primary) !important;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 40px !important;
+  padding-left: 0 !important;
+  color: var(--rp-text) !important;
+  font-size: 13px !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: var(--rp-muted) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 40px !important;
+  right: 12px !important;
+}
+.select2-dropdown {
+  border: 1px solid var(--rp-border) !important;
+  border-radius: var(--rp-radius-sm) !important;
+  box-shadow: 0 10px 30px rgba(16,24,40,.12) !important;
+  background: var(--rp-surface) !important;
+}
+.select2-results__option {
+  padding: 8px 12px !important;
+  font-size: 13px !important;
+  color: var(--rp-text) !important;
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background: var(--rp-primary-soft) !important;
+  color: var(--rp-primary) !important;
+}
+.select2-container--default .select2-results__option--selected {
+  background: var(--rp-hover) !important;
+}
+
+/* --- Profit preview --- */
+.rp-profit-preview {
+  padding: 14px;
+  border-radius: var(--rp-radius-sm);
+  background: var(--rp-bg);
+  border: 1px solid var(--rp-border);
+}
+.rp-profit-preview__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.rp-profit-preview__cell { text-align: center; }
+.rp-profit-preview__label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--rp-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 4px;
+}
+.rp-profit-preview__value {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rp-profit-preview__bar {
+  height: 4px;
+  background: var(--rp-border);
+  border-radius: 2px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.rp-profit-preview__fill {
+  height: 100%;
+  background: var(--rp-success);
+  border-radius: 2px;
+  transition: width .25s ease, background .15s;
+}
+
+/* --- Alerts --- */
+.rp-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: var(--rp-radius-sm);
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface);
+  font-size: 13px;
+}
+.rp-alert + .rp-alert { margin-top: 8px; }
+.rp-alert--success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.rp-alert--error   { border-color: #fecaca; background: var(--rp-danger-soft); color: #991b1b; }
+.rp-alert--warning { border-color: #fde68a; background: var(--rp-warning-soft); color: #92400e; }
+.rp-alert--info    { border-color: #bfdbfe; background: var(--rp-primary-soft); color: #1e40af; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .rp-field-row { grid-template-columns: 1fr; }
+  .rp-invoice-snapshot { grid-template-columns: 1fr 1fr; }
+}
+</style>
+
+{% endblock %}

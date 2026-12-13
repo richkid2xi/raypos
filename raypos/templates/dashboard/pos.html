@@ -1,0 +1,1370 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Point of Sale | Pharmacy{% endblock %}
+{% load static %}
+{% block content %}
+{% load crispy_forms_tags %}
+
+<main id="main" class="main">
+
+  <section class="section">
+    <div class="rp-pos">
+
+      <!-- ============ LEFT: PRODUCTS ============ -->
+      <div class="rp-pos__products">
+        <div class="rp-card">
+
+          <div class="rp-card__head">
+            <div>
+              <h2 class="rp-card__title">Products</h2>
+              <p class="rp-card__sub">Tap a card or press Add to put an item in the order.</p>
+            </div>
+          </div>
+
+          <div class="rp-search">
+            <i class="bi bi-search"></i>
+            <input
+              type="text"
+              id="rpProductSearch"
+              class="rp-search__input"
+              placeholder="Search by name, category or form"
+              autocomplete="off"
+            >
+            <kbd class="rp-search__kbd">/</kbd>
+          </div>
+
+
+          <!-- Desktop table (kept in DOM for DataTables) -->
+          <div class="rp-table-wrap rp-desktop-only">
+            <table id="productTable" class="rp-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Expiry</th>
+                  <th class="text-end">Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile product grid -->
+          <div class="rp-mobile-grid rp-mobile-only" id="mobileProductGrid">
+            <div class="rp-mobile-skeleton"></div>
+            <div class="rp-mobile-skeleton"></div>
+            <div class="rp-mobile-skeleton"></div>
+            <div class="rp-mobile-skeleton"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ============ RIGHT: ORDER (desktop) ============ -->
+      <aside class="rp-pos__side rp-desktop-only">
+
+        <!-- Session bar (moved from the removed page header) -->
+        <div class="rp-session-bar">
+          <div class="rp-session-bar__title">
+            <i class="bi bi-shop"></i>
+            <div>
+              <div class="rp-session-bar__name">Point of Sale</div>
+              <div class="rp-session-bar__user">Welcome, {{ user }}</div>
+            </div>
+          </div>
+          <div class="rp-session">
+            <span class="rp-session__clock" id="rpClock"></span>
+            <span class="rp-pill rp-pill--success">
+              <span class="rp-dot"></span>Active
+            </span>
+          </div>
+        </div>
+
+        <div class="rp-card rp-order">
+          <div class="rp-order__head">
+            <div class="rp-order__title">
+              <i class="bi bi-receipt"></i>
+              <span>Current order</span>
+              {% if cart|length > 0 %}<span class="rp-count">{{ cart|length }}</span>{% endif %}
+            </div>
+          </div>
+
+          {% if cart|length > 0 %}
+          <div class="rp-order__items">
+            {% for item in cart %}
+            <div class="rp-line">
+              <div class="rp-line__top">
+                <div class="rp-line__name">{{ item.product.name }}</div>
+                <div class="rp-line__total">¢{{ item.total_price }}</div>
+              </div>
+              <div class="rp-line__bottom">
+                <span class="rp-line__unit">¢{{ item.product.price }} each</span>
+                <div class="rp-line__controls">
+                  <form method="post" action="{% url 'update_cart_quantity' item.product.id %}" class="rp-qty">
+                    {% csrf_token %}
+                    <button type="button" class="rp-qty__btn" data-qty-step="-1">−</button>
+                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.quantity }}" class="rp-qty__input">
+                    <button type="button" class="rp-qty__btn" data-qty-step="1">+</button>
+                  </form>
+                  <form method="post" action="{% url 'remove_from_cart' item.product.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="rp-icon-btn rp-icon-btn--danger"><i class="bi bi-x-lg"></i></button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="rp-order__foot">
+            <div class="rp-summary">
+              <div class="rp-summary__row"><span>Items</span><span>{{ cart|length }}</span></div>
+              <div class="rp-summary__row rp-summary__row--total">
+                <span>Total</span>
+                <strong>¢{{ cart.get_total_cost }}</strong>
+              </div>
+            </div>
+
+            <form action="." method="post" class="rp-checkout" id="checkout-form">
+              {% csrf_token %}
+              <input type="hidden" name="amount_given" id="amountGivenInput" value="">
+              <button type="button" class="rp-btn rp-btn--primary rp-btn--lg rp-btn--block"
+                      data-bs-toggle="modal" data-bs-target="#checkoutModal">
+                <i class="bi bi-check2-circle"></i> Complete order
+              </button>
+              <div class="rp-btn-row">
+                <button type="submit" name="hold_order" class="rp-btn rp-btn--ghost">
+                  <i class="bi bi-pause-circle"></i> Hold
+                </button>
+                <button type="button" class="rp-btn rp-btn--ghost rp-btn--danger-text"
+                        data-bs-toggle="modal" data-bs-target="#clearCartModal">
+                  <i class="bi bi-trash"></i> Clear
+                </button>
+              </div>
+            </form>
+          </div>
+          {% else %}
+          <div class="rp-empty">
+            <div class="rp-empty__icon"><i class="bi bi-bag"></i></div>
+            <h3>No items yet</h3>
+            <p>Add products from the list, or retrieve a held order below.</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="rp-card rp-held">
+          <div class="rp-held__header">
+            <div class="rp-held__title"><i class="bi bi-clock-history"></i><span>Held orders</span></div>
+            <span class="rp-count rp-count--muted">{{ held_orders_count }}/3</span>
+          </div>
+
+          {% if held_orders %}
+          <div class="rp-held__list">
+            {% for order in held_orders %}
+            <div class="rp-held__item">
+              <div class="rp-held__item-main">
+                <div class="rp-held__item-title">Order #{{ order.id }}</div>
+                <div class="rp-held__item-sub">
+                  {{ order.cart_data.items|length }} items · <strong>¢{{ order.total_amount }}</strong>
+                  · {{ order.created_at|timesince }} ago
+                </div>
+              </div>
+              <div class="rp-held__item-actions">
+                <form method="post" action=".">
+                  {% csrf_token %}
+                  <input type="hidden" name="order_id" value="{{ order.id }}">
+                  <button type="submit" name="retrieve_order" class="rp-btn rp-btn--sm rp-btn--soft">Retrieve</button>
+                </form>
+                <form method="post" action="{% url 'delete_held_order' order.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="rp-icon-btn rp-icon-btn--danger"
+                          onclick="return confirm('Delete this held order?')"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="rp-held__empty">No held orders</div>
+          {% endif %}
+        </div>
+      </aside>
+
+    </div>
+  </section>
+</main>
+
+<!-- ========================================== -->
+<!-- MOBILE: FLOATING CART PILL                 -->
+<!-- ========================================== -->
+{% if cart|length > 0 %}
+<div class="rp-mobile-cartbar" id="mobileCartBar">
+  <button type="button" class="rp-mobile-cartbar__btn" id="openCartSheet">
+    <span class="rp-mobile-cartbar__left">
+      <i class="bi bi-bag"></i>
+      <span class="rp-mobile-cartbar__count">{{ cart|length }}</span>
+      <span class="rp-mobile-cartbar__label">View cart</span>
+    </span>
+    <span class="rp-mobile-cartbar__total">¢{{ cart.get_total_cost }}</span>
+  </button>
+</div>
+{% endif %}
+
+<!-- ========================================== -->
+<!-- MOBILE: CART BOTTOM SHEET                  -->
+<!-- ========================================== -->
+<div class="rp-mobile-sheet-overlay" id="cartSheetOverlay"></div>
+<div class="rp-mobile-sheet" id="mobileCartSheet" aria-hidden="true">
+  <div class="rp-mobile-sheet__handle"></div>
+
+  <div class="rp-mobile-sheet__header">
+    <div>
+      <div class="rp-mobile-sheet__title">Current order</div>
+      <div class="rp-mobile-sheet__sub">{{ cart|length }} item{{ cart|length|pluralize }}</div>
+    </div>
+    <button type="button" class="rp-icon-btn" id="closeCartSheet" aria-label="Close cart">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <div class="rp-mobile-sheet__body">
+    {% if cart|length > 0 %}
+      {% for item in cart %}
+      <div class="rp-mobile-line">
+        <div class="rp-mobile-line__info">
+          <div class="rp-mobile-line__name">{{ item.product.name }}</div>
+          <div class="rp-mobile-line__meta">¢{{ item.product.price }} each</div>
+        </div>
+        <div class="rp-mobile-line__price">¢{{ item.total_price }}</div>
+        <form method="post" action="{% url 'update_cart_quantity' item.product.id %}" class="rp-qty rp-qty--mobile">
+          {% csrf_token %}
+          <button type="button" class="rp-qty__btn" data-qty-step="-1">−</button>
+          <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.quantity }}" class="rp-qty__input">
+          <button type="button" class="rp-qty__btn" data-qty-step="1">+</button>
+        </form>
+        <form method="post" action="{% url 'remove_from_cart' item.product.id %}">
+          {% csrf_token %}
+          <button type="submit" class="rp-icon-btn rp-icon-btn--danger"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="rp-mobile-sheet__empty">
+        <i class="bi bi-bag"></i>
+        <p>Your cart is empty</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if cart|length > 0 %}
+  <div class="rp-mobile-sheet__footer">
+    <div class="rp-mobile-sheet__totals">
+      <span>Total</span>
+      <strong>¢{{ cart.get_total_cost }}</strong>
+    </div>
+    <div class="rp-mobile-sheet__actions">
+      <button type="button" class="rp-btn rp-btn--primary rp-btn--lg rp-btn--block"
+              data-bs-toggle="modal" data-bs-target="#checkoutModal">
+        <i class="bi bi-check2-circle"></i> Complete order
+      </button>
+      <div class="rp-btn-row">
+        <form action="." method="post" class="rp-mobile-sheet__hold">
+          {% csrf_token %}
+          <button type="submit" name="hold_order" class="rp-btn rp-btn--ghost rp-btn--block">
+            <i class="bi bi-pause-circle"></i> Hold
+          </button>
+        </form>
+        <button type="button" class="rp-btn rp-btn--ghost rp-btn--danger-text rp-btn--block"
+                data-bs-toggle="modal" data-bs-target="#clearCartModal">
+          <i class="bi bi-trash"></i> Clear
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ========================================== -->
+<!-- CHECKOUT / PAYMENT MODAL                   -->
+<!-- ========================================== -->
+<div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rp-modal">
+
+      <div id="checkoutNormalState">
+        <div class="rp-modal__header">
+          <h5>Complete Sale</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="rp-modal__body rp-modal__body--left">
+          <div class="rp-modal__total-box">
+            <span>Total to collect</span>
+            <div class="rp-modal__total-amount">¢{{ cart.get_total_cost }}</div>
+          </div>
+
+          <div class="rp-payment-group">
+            <label for="amountGivenInputModal" class="rp-label">Amount Given (¢)</label>
+            <input type="number" step="0.01" class="rp-input rp-input--lg"
+                   id="amountGivenInputModal" placeholder="0.00" autocomplete="off">
+            <div class="rp-payment-change">
+              Change Due: <strong id="changeDueDisplay">¢0.00</strong>
+            </div>
+          </div>
+
+          <div class="rp-form mt-4">
+            {{ form|crispy }}
+          </div>
+        </div>
+
+        <div class="rp-modal__footer">
+          <button type="button" class="rp-btn rp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="completeSaleBtn" class="rp-btn rp-btn--primary">
+            <i class="bi bi-check2-circle"></i> Complete Sale
+          </button>
+        </div>
+      </div>
+
+      <div id="checkoutSuccessState" class="rp-success-state" aria-hidden="true">
+        <div class="rp-success-state__inner">
+          <div class="rp-success-check">
+            <svg viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+              <circle class="rp-success-check__circle" cx="26" cy="26" r="24" fill="none"/>
+              <path class="rp-success-check__check" fill="none" d="M14 27 L23 36 L38 18"/>
+            </svg>
+          </div>
+          <h4 class="rp-success-title">Sale Completed</h4>
+          <p class="rp-success-sub" id="successAmountLine">Payment received.</p>
+          <div class="rp-success-change" id="successChangeBox">
+            <span>Change due</span>
+            <strong id="successChangeAmount">¢0.00</strong>
+          </div>
+          <p class="rp-success-hint">Preparing next order…</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Clear Cart Modal -->
+<div class="modal fade" id="clearCartModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rp-modal">
+      <div class="rp-modal__body">
+        <div class="rp-modal__icon"><i class="bi bi-trash"></i></div>
+        <h5>Clear current order?</h5>
+        <p>All items will be removed from the cart. This cannot be undone.</p>
+      </div>
+      <div class="rp-modal__footer">
+        <button type="button" class="rp-btn rp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" action="{% url 'clear_cart' %}">
+          {% csrf_token %}
+          <button type="submit" class="rp-btn rp-btn--danger">Clear cart</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<link href="{% static 'datatables.min.css' %}" rel="stylesheet">
+<script src="{% static 'datatables.min.js' %}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // ---- Clock ----
+  var clock = document.getElementById('rpClock');
+  function tick() {
+    if (!clock) return;
+    var now = new Date();
+    clock.textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) +
+      ' · ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  tick();
+  setInterval(tick, 30000);
+
+  // ==========================================
+  // 🔹 DESKTOP DATATABLE
+  // ==========================================
+  const table = new DataTable('#productTable', {
+    serverSide: true,
+    processing: true,
+    pageLength: 10,
+    searching: true,
+    ordering: false,
+    ajax: {
+      url: "{% url 'search_products' %}",
+      data: function (d) { d.term = d.search.value || ""; }
+    },
+    columns: [
+      {
+        data: "name",
+        render: function (data, type, row) {
+          return (
+            '<div class="rp-product">' +
+              '<div class="rp-product__icon"><i class="bi bi-capsule"></i></div>' +
+              '<div>' +
+                '<div class="rp-product__name">' + esc(data) + '</div>' +
+                '<div class="rp-product__meta">' + esc(row.form || '') + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+      },
+      { data: "category", render: function (data) { return '<span class="rp-tag">' + esc(data) + '</span>'; } },
+      { data: "price", render: function (data) { return '<span class="rp-price">¢' + parseFloat(data).toFixed(2) + '</span>'; } },
+      {
+        data: "quantity",
+        render: function (data) {
+          var cls = 'rp-stock--ok', label = data;
+          if (data === 0) { cls = 'rp-stock--out'; label = 'Out'; }
+          else if (data <= 10) { cls = 'rp-stock--low'; }
+          else if (data <= 20) { cls = 'rp-stock--warn'; }
+          return '<span class="rp-stock ' + cls + '"><span class="rp-dot"></span>' + esc(label) + '</span>';
+        }
+      },
+      {
+        data: "expiration",
+        render: function (data, type, row) {
+          if (!data) return '<span class="rp-muted">—</span>';
+          var d = new Date(data);
+          var label = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+          var cls = 'rp-expiry';
+          if (row.status === 'Expired') cls += ' rp-expiry--danger';
+          else if (row.about_to_expire) cls += ' rp-expiry--warning';
+          return '<span class="' + cls + '">' + esc(label) + '</span>';
+        }
+      },
+      {
+        data: null, orderable: false, searchable: false, className: 'text-end',
+        render: function (data, type, row) {
+          var disabled = row.quantity <= 0 || row.status === 'Expired';
+          if (disabled) {
+            var label = row.status === 'Expired' ? 'Expired' : 'Out of stock';
+            return '<button class="rp-btn rp-btn--sm rp-btn--ghost" disabled>' + label + '</button>';
+          }
+          return '<a href="/add-to-cart/' + encodeURIComponent(row.id) + '/" class="rp-btn rp-btn--sm rp-btn--primary add-to-cart-btn"><i class="bi bi-plus-lg"></i> Add</a>';
+        }
+      }
+    ],
+    dom: 't<"rp-dt-bottom"ip>',
+    language: {
+      emptyTable: "No products found",
+      zeroRecords: "No matching products",
+      processing: "Loading…",
+      info: "_START_–_END_ of _TOTAL_",
+      infoEmpty: "0 products",
+      paginate: { previous: '‹', next: '›' }
+    },
+    createdRow: function (row, data) {
+      if (data.quantity > 0 && data.status !== 'Expired') {
+        row.classList.add('rp-row--clickable');
+        row.setAttribute('data-product-id', data.id);
+      }
+    }
+  });
+
+  // ==========================================
+  // 🔹 MOBILE PRODUCT GRID
+  // ==========================================
+  const mobileGrid = document.getElementById('mobileProductGrid');
+  let mobileRendered = false;
+
+  function renderMobileGrid(rows) {
+    if (!mobileGrid) return;
+    mobileRendered = true;
+
+    if (!rows.length) {
+      mobileGrid.innerHTML =
+        '<div class="rp-mobile-empty">' +
+          '<i class="bi bi-box"></i>' +
+          '<p>No products found</p>' +
+        '</div>';
+      return;
+    }
+
+    mobileGrid.innerHTML = rows.map(function (p) {
+      var disabled = p.quantity <= 0 || p.status === 'Expired';
+      var stockLabel = p.status === 'Expired' ? 'Expired'
+        : p.quantity <= 0 ? 'Out'
+        : p.quantity <= 10 ? p.quantity + ' left'
+        : p.quantity + ' in stock';
+      var stockClass = p.status === 'Expired' ? 'is-danger'
+        : p.quantity <= 0 ? 'is-muted'
+        : p.quantity <= 10 ? 'is-danger'
+        : p.quantity <= 20 ? 'is-warn'
+        : 'is-ok';
+
+      return '' +
+        '<div class="rp-mobile-card' + (disabled ? ' is-disabled' : '') + '">' +
+          '<div class="rp-mobile-card__top">' +
+            '<div class="rp-mobile-card__name">' + esc(p.name) + '</div>' +
+            '<div class="rp-mobile-card__price">¢' + parseFloat(p.price).toFixed(2) + '</div>' +
+          '</div>' +
+          '<div class="rp-mobile-card__meta">' + esc(p.category || '') + (p.form ? ' · ' + esc(p.form) : '') + '</div>' +
+          '<div class="rp-mobile-card__bottom">' +
+            '<span class="rp-mobile-card__stock ' + stockClass + '">' + esc(stockLabel) + '</span>' +
+            (disabled
+              ? '<button class="rp-mobile-card__btn" disabled>Unavailable</button>'
+              : '<a class="rp-mobile-card__btn" href="/add-to-cart/' + encodeURIComponent(p.id) + '/"><i class="bi bi-plus-lg"></i> Add</a>'
+            ) +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function syncMobileGrid() {
+    var rows = [];
+    try {
+      table.rows({ page: 'current' }).every(function () {
+        rows.push(this.data());
+      });
+    } catch (e) { /* ignore */ }
+    if (rows.length > 0 || mobileRendered) {
+      renderMobileGrid(rows);
+    }
+  }
+
+  table.on('draw', syncMobileGrid);
+  table.on('xhr', function () { setTimeout(syncMobileGrid, 0); });
+
+  // If data already present (unlikely on first load, but safe)
+  setTimeout(function () {
+    if (table.rows().count() > 0) syncMobileGrid();
+  }, 100);
+
+  // ==========================================
+  // 🔹 SEARCH (shared between desktop + mobile)
+  // ==========================================
+  var searchBox = document.getElementById('rpProductSearch');
+  var searchTimer = null;
+  if (searchBox) {
+    searchBox.addEventListener('input', function () {
+      var value = this.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () { table.search(value).draw(); }, 250);
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+      e.preventDefault();
+      if (searchBox) searchBox.focus();
+    }
+  });
+
+  // Row click → add to cart (desktop)
+  document.addEventListener('click', function (e) {
+    var row = e.target.closest('.rp-row--clickable');
+    if (row && !e.target.closest('.add-to-cart-btn')) {
+      var btn = row.querySelector('.add-to-cart-btn');
+      if (btn) window.location.href = btn.href;
+    }
+  });
+
+  // ==========================================
+  // 🔹 QUANTITY STEPPERS
+  // ==========================================
+  document.querySelectorAll('.rp-qty').forEach(function (form) {
+    var input = form.querySelector('.rp-qty__input');
+    form.querySelectorAll('.rp-qty__btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var step = parseInt(btn.getAttribute('data-qty-step'), 10);
+        var max = parseInt(input.max || 9999, 10);
+        var current = parseInt(input.value || 1, 10);
+        var next = Math.min(Math.max(current + step, 1), max);
+        if (next !== current) { input.value = next; form.submit(); }
+      });
+    });
+    input.addEventListener('change', function () {
+      var max = parseInt(input.max || 9999, 10);
+      var val = parseInt(input.value || 1, 10);
+      input.value = Math.min(Math.max(isNaN(val) ? 1 : val, 1), max);
+      form.submit();
+    });
+  });
+
+  // ==========================================
+  // 🔹 MOBILE CART SHEET
+  // ==========================================
+  const cartSheet = document.getElementById('mobileCartSheet');
+  const overlay   = document.getElementById('cartSheetOverlay');
+  const openBtn   = document.getElementById('openCartSheet');
+  const closeBtn  = document.getElementById('closeCartSheet');
+
+  function openSheet() {
+    if (!cartSheet) return;
+    cartSheet.classList.add('is-open');
+    overlay.classList.add('is-open');
+    cartSheet.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet() {
+    if (!cartSheet) return;
+    cartSheet.classList.remove('is-open');
+    overlay.classList.remove('is-open');
+    cartSheet.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openSheet);
+  if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+  if (overlay) overlay.addEventListener('click', closeSheet);
+
+  // Close cart sheet when opening checkout modal (mobile)
+  const checkoutModalEl = document.getElementById('checkoutModal');
+  if (checkoutModalEl) {
+    checkoutModalEl.addEventListener('show.bs.modal', function () {
+      // If cart sheet is open, close it to avoid stacking
+      if (cartSheet && cartSheet.classList.contains('is-open')) {
+        closeSheet();
+        // re-allow body scroll briefly before modal locks it
+        setTimeout(function () { document.body.style.overflow = ''; }, 50);
+      }
+    });
+  }
+
+  // ==========================================
+  // 🔹 POS CHECKOUT MATH
+  // ==========================================
+  const totalCost = parseFloat("{{ cart.get_total_cost }}") || 0;
+  const amountGivenModal = document.getElementById('amountGivenInputModal');
+  const amountGivenHidden = document.getElementById('amountGivenInput');
+  const changeDisplay = document.getElementById('changeDueDisplay');
+  const completeBtn = document.getElementById('completeSaleBtn');
+
+  function calculateChange() {
+    if (!amountGivenModal) return;
+    const given = parseFloat(amountGivenModal.value) || 0;
+    const change = given - totalCost;
+    amountGivenHidden.value = given.toFixed(2);
+
+    if (given === 0) {
+      changeDisplay.textContent = '¢0.00';
+      changeDisplay.style.color = 'var(--rp-muted)';
+      completeBtn.disabled = true;
+      completeBtn.style.opacity = '0.5';
+    } else if (change < 0) {
+      changeDisplay.textContent = '¢0.00 (Insufficient)';
+      changeDisplay.style.color = 'var(--rp-danger)';
+      completeBtn.disabled = true;
+      completeBtn.style.opacity = '0.5';
+    } else {
+      changeDisplay.textContent = '¢' + change.toFixed(2);
+      changeDisplay.style.color = 'var(--rp-success)';
+      completeBtn.disabled = false;
+      completeBtn.style.opacity = '1';
+    }
+  }
+
+  if (amountGivenModal) {
+    amountGivenModal.addEventListener('input', calculateChange);
+    checkoutModalEl.addEventListener('show.bs.modal', function () {
+      amountGivenModal.value = '';
+      calculateChange();
+      setTimeout(function () { amountGivenModal.focus(); }, 300);
+    });
+  }
+
+  // ==========================================
+  // 🔹 SUCCESS ANIMATION
+  // ==========================================
+  const normalState   = document.getElementById('checkoutNormalState');
+  const successState  = document.getElementById('checkoutSuccessState');
+  const successAmount = document.getElementById('successAmountLine');
+  const successChange = document.getElementById('successChangeAmount');
+  const changeBox     = document.getElementById('successChangeBox');
+  const checkoutForm  = document.getElementById('checkout-form');
+
+  completeBtn.addEventListener('click', function () {
+    const given = parseFloat(amountGivenModal.value) || 0;
+    const change = given - totalCost;
+
+    successAmount.textContent = "Received ¢" + given.toFixed(2);
+    if (change > 0) {
+      changeBox.style.display = 'flex';
+      successChange.textContent = '¢' + change.toFixed(2);
+    } else {
+      changeBox.style.display = 'none';
+    }
+
+    normalState.style.display = 'none';
+    successState.style.display = 'flex';
+    successState.setAttribute('aria-hidden', 'false');
+    void successState.offsetWidth;
+    successState.classList.add('is-active');
+
+    setTimeout(function () { checkoutForm.submit(); }, 1400);
+  });
+
+});
+</script>
+
+<style>
+/* ============================================
+   POS — self-contained styles
+   ============================================ */
+
+:root {
+  --rp-bg: #f6f7f9;
+  --rp-surface: #ffffff;
+  --rp-border: #e5e7eb;
+  --rp-border-soft: #eef0f3;
+  --rp-text: #111827;
+  --rp-text-2: #4b5563;
+  --rp-muted: #6b7280;
+  --rp-hover: #f3f4f6;
+  --rp-primary: #2563eb;
+  --rp-primary-dark: #1d4ed8;
+  --rp-primary-soft: #eff4ff;
+  --rp-success: #047857;
+  --rp-success-soft: #ecfdf5;
+  --rp-warning: #b45309;
+  --rp-warning-soft: #fffbeb;
+  --rp-danger: #b91c1c;
+  --rp-danger-soft: #fef2f2;
+  --rp-radius: 12px;
+  --rp-radius-sm: 8px;
+  --rp-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+}
+
+/* Visibility helpers — keep table in DOM on mobile */
+.rp-mobile-only { display: none; }
+.rp-desktop-only { display: block; }
+
+/* --- Layout --- */
+.rp-pos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 20px;
+  align-items: start;
+}
+.rp-pos__side {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding-bottom: 2px;
+}
+
+.rp-muted { color: var(--rp-muted); }
+
+/* --- Session header --- */
+.rp-session { display: flex; align-items: center; gap: 12px; }
+.rp-session__clock { font-size: 13px; color: var(--rp-muted); font-variant-numeric: tabular-nums; }
+.rp-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+/* --- Session bar (sidebar) --- */
+.rp-session-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+}
+.rp-session-bar__title { display: flex; align-items: center; gap: 10px; }
+.rp-session-bar__title i {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--rp-primary-soft); color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  flex-shrink: 0;
+}
+.rp-session-bar__name { font-size: 14px; font-weight: 700; color: var(--rp-text); line-height: 1.2; }
+.rp-session-bar__user { font-size: 12px; color: var(--rp-muted); }
+
+/* --- Pills / counts --- */
+.rp-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 12px; border-radius: 999px;
+  background: var(--rp-hover); font-size: 12px; font-weight: 500; color: var(--rp-muted);
+}
+.rp-pill--success { background: var(--rp-success-soft); color: var(--rp-success); }
+
+.rp-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 7px;
+  border-radius: 999px; background: var(--rp-primary-soft);
+  color: var(--rp-primary); font-size: 12px; font-weight: 600;
+}
+.rp-count--muted { background: var(--rp-hover); color: var(--rp-muted); }
+
+/* --- Card base --- */
+.rp-card {
+  background: var(--rp-surface); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius); box-shadow: var(--rp-shadow); overflow: hidden;
+}
+.rp-card__head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px; }
+.rp-card__title { font-size: 16px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 13px; color: var(--rp-muted); margin: 2px 0 0; }
+
+/* --- Alerts --- */
+.rp-messages { padding: 0 20px; }
+.rp-alert {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; border-radius: var(--rp-radius-sm);
+  border: 1px solid var(--rp-border); background: var(--rp-surface);
+  font-size: 13px; margin-top: 12px;
+}
+.rp-alert--info    { border-color: #bfdbfe; background: var(--rp-primary-soft); color: #1e40af; }
+.rp-alert--success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.rp-alert--error   { border-color: #fecaca; background: var(--rp-danger-soft); color: #991b1b; }
+.rp-alert--warning { border-color: #fde68a; background: var(--rp-warning-soft); color: #92400e; }
+
+/* --- Search --- */
+.rp-search {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 20px; padding: 0 12px; height: 44px;
+  border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-bg);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-search:focus-within { background: var(--rp-surface); border-color: var(--rp-primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.rp-search i { color: var(--rp-muted); font-size: 15px; }
+.rp-search__input { flex: 1; border: none; outline: none; background: transparent; font-size: 14px; color: var(--rp-text); }
+.rp-search__input::placeholder { color: #9ca3af; }
+.rp-search__kbd {
+  font-family: inherit; font-size: 11px; color: var(--rp-muted);
+  background: var(--rp-surface); border: 1px solid var(--rp-border); border-radius: 5px; padding: 1px 7px;
+}
+
+/* --- Table --- */
+.rp-table-wrap { overflow-x: auto; border-top: 1px solid var(--rp-border); }
+.rp-table { width: 100% !important; border-collapse: collapse; font-size: 13px; margin: 0 !important; }
+.rp-table thead th {
+  text-align: left; padding: 11px 20px; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--rp-muted);
+  background: #fafafb; border-bottom: 1px solid var(--rp-border) !important; white-space: nowrap;
+}
+.rp-table thead th.text-end { text-align: right; }
+.rp-table tbody td {
+  padding: 12px 20px; border-bottom: 1px solid var(--rp-border-soft);
+  vertical-align: middle; color: var(--rp-text);
+}
+.rp-table tbody tr:last-child td { border-bottom: none; }
+.rp-table tbody tr { transition: background .12s; }
+.rp-row--clickable { cursor: pointer; }
+.rp-row--clickable:hover { background: var(--rp-primary-soft); }
+
+/* --- Product cell --- */
+.rp-product { display: flex; align-items: center; gap: 12px; }
+.rp-product__icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--rp-primary-soft); color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+}
+.rp-product__name { font-weight: 600; color: var(--rp-text); line-height: 1.3; }
+.rp-product__meta { color: var(--rp-muted); font-size: 12px; margin-top: 1px; }
+
+/* --- Tags / prices --- */
+.rp-tag { display: inline-block; padding: 3px 9px; border-radius: 6px; background: var(--rp-hover); font-size: 12px; color: var(--rp-text-2); white-space: nowrap; }
+.rp-price { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* --- Stock --- */
+.rp-stock { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rp-stock--ok   { color: var(--rp-success); }
+.rp-stock--warn { color: var(--rp-warning); }
+.rp-stock--low  { color: var(--rp-danger); }
+.rp-stock--out  { color: var(--rp-muted); }
+
+/* --- Expiry --- */
+.rp-expiry { color: var(--rp-text-2); white-space: nowrap; }
+.rp-expiry--warning { color: var(--rp-warning); background: var(--rp-warning-soft); padding: 3px 9px; border-radius: 6px; font-weight: 500; }
+.rp-expiry--danger  { color: var(--rp-danger);  background: var(--rp-danger-soft);  padding: 3px 9px; border-radius: 6px; font-weight: 500; }
+
+/* --- DataTable footer --- */
+.rp-dt-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 20px; border-top: 1px solid var(--rp-border);
+  font-size: 12px; color: var(--rp-muted);
+}
+.rp-dt-bottom .dataTables_info, .rp-dt-bottom .dt-info { padding: 0 !important; color: var(--rp-muted); }
+.rp-dt-bottom .dataTables_paginate, .rp-dt-bottom .dt-paging { padding: 0 !important; }
+.rp-dt-bottom .dataTables_paginate .paginate_button, .rp-dt-bottom .dt-paging .dt-paging-button {
+  display: inline-block; min-width: 32px; padding: 6px 10px !important; margin-left: 4px !important;
+  border-radius: 6px !important; border: 1px solid var(--rp-border) !important;
+  background: var(--rp-surface) !important; color: var(--rp-text) !important;
+  font-size: 12px; line-height: 1; text-align: center; cursor: pointer;
+}
+.rp-dt-bottom .dataTables_paginate .paginate_button.current, .rp-dt-bottom .dt-paging .dt-paging-button.current {
+  background: var(--rp-primary) !important; border-color: var(--rp-primary) !important; color: #fff !important;
+}
+.rp-dt-bottom .dataTables_paginate .paginate_button:hover:not(.current):not(.disabled),
+.rp-dt-bottom .dt-paging .dt-paging-button:hover:not(.current):not(.disabled) { background: var(--rp-hover) !important; }
+.rp-dt-bottom .paginate_button.disabled, .rp-dt-bottom .dt-paging-button.disabled { opacity: .4; cursor: default; }
+.dataTables_processing, .dt-processing {
+  background: var(--rp-surface) !important; border: 1px solid var(--rp-border) !important;
+  border-radius: var(--rp-radius-sm) !important; box-shadow: var(--rp-shadow);
+  color: var(--rp-text-2) !important; font-size: 12px; padding: 8px 14px !important;
+}
+
+/* --- Order card --- */
+.rp-order__head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--rp-border);
+}
+.rp-order__title { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; color: var(--rp-text); }
+.rp-order__title i { color: var(--rp-primary); }
+.rp-order__items { max-height: 320px; overflow-y: auto; padding: 6px 12px; }
+
+/* --- Cart line --- */
+.rp-line { padding: 12px 8px; border-bottom: 1px solid var(--rp-border-soft); }
+.rp-line:last-child { border-bottom: none; }
+.rp-line__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rp-line__name { font-size: 13px; font-weight: 600; color: var(--rp-text); }
+.rp-line__total { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-line__bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.rp-line__unit { font-size: 12px; color: var(--rp-muted); }
+.rp-line__controls { display: flex; align-items: center; gap: 6px; }
+
+/* --- Quantity stepper --- */
+.rp-qty {
+  display: inline-flex; align-items: center;
+  border: 1px solid var(--rp-border); border-radius: 8px;
+  overflow: hidden; background: var(--rp-surface); margin: 0;
+}
+.rp-qty__btn {
+  width: 30px; height: 30px; border: none;
+  background: var(--rp-surface); color: var(--rp-text-2);
+  font-size: 16px; cursor: pointer; line-height: 1; transition: background .12s;
+}
+.rp-qty__btn:hover { background: var(--rp-hover); color: var(--rp-text); }
+.rp-qty__input {
+  width: 40px; height: 30px; border: none;
+  border-left: 1px solid var(--rp-border); border-right: 1px solid var(--rp-border);
+  text-align: center; font-size: 13px; font-weight: 600;
+  padding: 0; outline: none; -moz-appearance: textfield;
+}
+.rp-qty__input::-webkit-outer-spin-button,
+.rp-qty__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.rp-qty--mobile .rp-qty__btn { width: 38px; height: 38px; font-size: 18px; }
+.rp-qty--mobile .rp-qty__input { width: 44px; height: 38px; font-size: 14px; }
+
+/* --- Icon button --- */
+.rp-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid transparent; background: transparent;
+  cursor: pointer; font-size: 13px; transition: background .12s;
+}
+.rp-icon-btn--danger { color: var(--rp-muted); }
+.rp-icon-btn--danger:hover { background: var(--rp-danger-soft); color: var(--rp-danger); }
+
+/* --- Buttons --- */
+.rp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; border-radius: var(--rp-radius-sm);
+  font-size: 13px; font-weight: 500; border: 1px solid transparent;
+  text-decoration: none; cursor: pointer;
+  transition: background .12s, border-color .12s, box-shadow .12s; white-space: nowrap;
+}
+.rp-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.25); }
+.rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
+.rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
+.rp-btn--soft { background: var(--rp-primary-soft); color: var(--rp-primary); border-color: transparent; }
+.rp-btn--soft:hover { background: #dbe7ff; }
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-hover); }
+.rp-btn--danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+.rp-btn--danger:hover { background: var(--rp-danger); border-color: var(--rp-danger); color: #fff; }
+.rp-btn--danger-text { color: var(--rp-danger); }
+.rp-btn--danger-text:hover { background: var(--rp-danger-soft); }
+.rp-btn--block { width: 100%; }
+.rp-btn--lg { padding: 12px 16px; font-size: 14px; font-weight: 600; }
+.rp-btn--sm { padding: 6px 11px; font-size: 12px; }
+.rp-btn:disabled { opacity: .5; cursor: not-allowed; }
+.rp-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* --- Order footer --- */
+.rp-order__foot { border-top: 1px solid var(--rp-border); background: #fafafb; padding: 16px 20px 20px; }
+.rp-summary { margin-bottom: 14px; }
+.rp-summary__row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--rp-text-2); padding: 3px 0; }
+.rp-summary__row--total {
+  margin-top: 6px; padding-top: 10px;
+  border-top: 1px dashed var(--rp-border);
+  color: var(--rp-text); font-size: 14px; font-weight: 500;
+}
+.rp-summary__row--total strong { font-size: 22px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+
+.rp-checkout { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.rp-form { margin-bottom: 2px; }
+.rp-form .mb-3, .rp-form .form-group { margin-bottom: 10px !important; }
+.rp-form label, .rp-form .form-label { font-size: 12px; font-weight: 500; color: var(--rp-text-2); margin-bottom: 4px; }
+.rp-form .form-control, .rp-form .form-select { font-size: 13px; border-color: var(--rp-border); border-radius: var(--rp-radius-sm); min-height: 38px; }
+.rp-form .form-control:focus, .rp-form .form-select:focus { border-color: var(--rp-primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+
+/* --- Empty state --- */
+.rp-empty { text-align: center; padding: 44px 24px 48px; }
+.rp-empty__icon {
+  width: 52px; height: 52px; margin: 0 auto 14px;
+  border-radius: 50%; background: var(--rp-hover); color: var(--rp-muted);
+  display: flex; align-items: center; justify-content: center; font-size: 22px;
+}
+.rp-empty h3 { font-size: 14px; font-weight: 600; color: var(--rp-text); margin: 0 0 4px; }
+.rp-empty p { font-size: 13px; color: var(--rp-muted); margin: 0; }
+
+/* --- Held orders --- */
+.rp-held { padding: 16px 20px; }
+.rp-held__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.rp-held__title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--rp-text); }
+.rp-held__title i { color: var(--rp-primary); }
+.rp-held__item {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--rp-border); border-radius: 10px;
+  margin-bottom: 8px; background: var(--rp-surface);
+}
+.rp-held__item:last-child { margin-bottom: 0; }
+.rp-held__item-title { font-size: 13px; font-weight: 600; }
+.rp-held__item-sub { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
+.rp-held__item-sub strong { color: var(--rp-text); font-weight: 600; }
+.rp-held__item-actions { display: flex; gap: 4px; align-items: center; }
+.rp-held__item-actions form { margin: 0; }
+.rp-held__empty { text-align: center; font-size: 13px; color: var(--rp-muted); padding: 14px 0 6px; }
+
+.rp-hint {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 12px; border-radius: var(--rp-radius-sm);
+  font-size: 12px; line-height: 1.45;
+  background: var(--rp-hover); color: var(--rp-text-2); margin-top: 12px;
+}
+.rp-hint i { color: var(--rp-primary); margin-top: 1px; }
+.rp-hint--warn { background: var(--rp-warning-soft); color: #92400e; }
+.rp-hint--warn i { color: var(--rp-warning); }
+
+/* --- Modal --- */
+.rp-modal { border: none; border-radius: 14px; overflow: hidden; }
+.rp-modal__header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--rp-border);
+}
+.rp-modal__header h5 { margin: 0; font-size: 15px; font-weight: 600; }
+.rp-modal__body { padding: 28px 24px 8px; text-align: center; }
+.rp-modal__body--left { text-align: left; padding: 20px; }
+.rp-modal__icon {
+  width: 48px; height: 48px; margin: 0 auto 14px;
+  border-radius: 50%; background: var(--rp-danger-soft); color: var(--rp-danger);
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.rp-modal__body h5 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.rp-modal__body p { font-size: 13px; color: var(--rp-muted); margin: 0; }
+.rp-modal__footer {
+  padding: 18px 24px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  border-top: 1px solid var(--rp-border); margin-top: 12px;
+}
+.rp-modal__footer form { margin: 0; }
+.rp-modal__footer .rp-btn { width: 100%; }
+
+/* --- Checkout modal --- */
+.rp-modal__total-box {
+  background: var(--rp-bg); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm); padding: 16px; margin-bottom: 20px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.rp-modal__total-box span { font-size: 13px; font-weight: 500; color: var(--rp-text-2); }
+.rp-modal__total-amount { font-size: 24px; font-weight: 700; color: var(--rp-primary); font-variant-numeric: tabular-nums; }
+
+.rp-payment-group { display: flex; flex-direction: column; gap: 8px; }
+.rp-label { font-size: 13px; font-weight: 600; color: var(--rp-text-2); }
+.rp-input {
+  width: 100%; height: 44px; border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm); padding: 0 12px;
+  font-size: 14px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.rp-input:focus { border-color: var(--rp-primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.rp-input--lg { height: 56px; font-size: 24px; font-weight: 700; color: var(--rp-primary); text-align: center; }
+.rp-payment-change {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px;
+  background: var(--rp-bg); border: 1px dashed var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  font-size: 14px; color: var(--rp-text-2); margin-top: 4px;
+}
+.rp-payment-change strong { font-size: 18px; color: var(--rp-success); font-variant-numeric: tabular-nums; }
+
+/* ============================================
+   SUCCESS ANIMATION
+   ============================================ */
+.rp-success-state {
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  padding: 48px 32px 40px; text-align: center; min-height: 380px;
+}
+.rp-success-state__inner { width: 100%; max-width: 320px; }
+.rp-success-check { width: 96px; height: 96px; margin: 0 auto 20px; position: relative; }
+.rp-success-check svg {
+  width: 100%; height: 100%; stroke: var(--rp-success); stroke-width: 3;
+  stroke-linecap: round; stroke-linejoin: round; fill: none;
+}
+.rp-success-check__circle { stroke-dasharray: 151; stroke-dashoffset: 151; animation: rpStrokeCircle 0.65s cubic-bezier(0.65, 0, 0.45, 1) forwards; }
+.rp-success-check__check  { stroke-dasharray: 48;  stroke-dashoffset: 48;  animation: rpStrokeCheck 0.4s cubic-bezier(0.65, 0, 0.45, 1) 0.5s forwards; }
+@keyframes rpStrokeCircle { to { stroke-dashoffset: 0; } }
+@keyframes rpStrokeCheck  { to { stroke-dashoffset: 0; } }
+
+.rp-success-title {
+  font-size: 22px; font-weight: 700; color: var(--rp-text); margin: 0 0 6px;
+  letter-spacing: -.01em; opacity: 0; transform: translateY(6px);
+  animation: rpFadeUp .3s ease .85s forwards;
+}
+.rp-success-sub {
+  font-size: 14px; color: var(--rp-muted); margin: 0 0 20px;
+  opacity: 0; transform: translateY(6px);
+  animation: rpFadeUp .3s ease .95s forwards;
+}
+.rp-success-change {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; background: var(--rp-success-soft);
+  border: 1px solid #bbf7d0; border-radius: var(--rp-radius-sm);
+  margin-bottom: 16px; opacity: 0; transform: translateY(6px);
+  animation: rpFadeUp .3s ease 1.05s forwards;
+}
+.rp-success-change span { font-size: 13px; font-weight: 500; color: var(--rp-success); }
+.rp-success-change strong { font-size: 18px; font-weight: 700; color: var(--rp-success); font-variant-numeric: tabular-nums; }
+.rp-success-hint {
+  font-size: 12px; color: var(--rp-muted); margin: 0;
+  opacity: 0; animation: rpFadeIn .3s ease 1.2s forwards;
+}
+@keyframes rpFadeUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes rpFadeIn { to { opacity: 1; } }
+
+/* ============================================
+   MOBILE PRODUCT GRID
+   ============================================ */
+.rp-mobile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--rp-border);
+}
+.rp-mobile-card {
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius-sm);
+  padding: 12px;
+  background: var(--rp-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rp-mobile-card.is-disabled { opacity: .55; }
+.rp-mobile-card__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.rp-mobile-card__name { font-size: 13px; font-weight: 600; color: var(--rp-text); line-height: 1.3; }
+.rp-mobile-card__price { font-size: 14px; font-weight: 700; color: var(--rp-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-mobile-card__meta { font-size: 11px; color: var(--rp-muted); }
+.rp-mobile-card__bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+.rp-mobile-card__stock { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.rp-mobile-card__stock.is-ok    { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-mobile-card__stock.is-warn  { background: var(--rp-warning-soft); color: var(--rp-warning); }
+.rp-mobile-card__stock.is-danger{ background: var(--rp-danger-soft);  color: var(--rp-danger); }
+.rp-mobile-card__stock.is-muted { background: var(--rp-hover);        color: var(--rp-muted); }
+.rp-mobile-card__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 36px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--rp-primary);
+  background: var(--rp-primary); color: #fff;
+  font-size: 12px; font-weight: 600; text-decoration: none;
+  cursor: pointer;
+}
+.rp-mobile-card__btn:hover { background: var(--rp-primary-dark); }
+.rp-mobile-card__btn:disabled { background: var(--rp-hover); color: var(--rp-muted); border-color: var(--rp-border); cursor: not-allowed; }
+
+.rp-mobile-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--rp-muted);
+}
+.rp-mobile-empty i { font-size: 32px; opacity: .4; display: block; margin-bottom: 8px; }
+
+.rp-mobile-skeleton {
+  height: 112px;
+  border-radius: var(--rp-radius-sm);
+  background: linear-gradient(90deg, var(--rp-hover) 25%, #eceef1 50%, var(--rp-hover) 75%);
+  background-size: 200% 100%;
+  animation: rpSkeleton 1.2s ease-in-out infinite;
+}
+@keyframes rpSkeleton {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============================================
+   MOBILE CART BAR (floating pill)
+   ============================================ */
+.rp-mobile-cartbar {
+  display: none;
+  position: fixed;
+  left: 16px; right: 16px; bottom: 16px;
+  z-index: 1035;
+}
+.rp-mobile-cartbar__btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px; padding: 0 20px;
+  border-radius: 28px;
+  border: none;
+  background: var(--rp-primary);
+  color: #fff;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(37,99,235,.35);
+  transition: transform .12s, box-shadow .12s;
+}
+.rp-mobile-cartbar__btn:active { transform: scale(0.98); }
+.rp-mobile-cartbar__left { display: flex; align-items: center; gap: 8px; }
+.rp-mobile-cartbar__left i { font-size: 18px; }
+.rp-mobile-cartbar__count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 999px; background: rgba(255,255,255,.25);
+  font-size: 12px; font-weight: 700;
+}
+.rp-mobile-cartbar__label { font-size: 14px; }
+.rp-mobile-cartbar__total { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ============================================
+   MOBILE CART BOTTOM SHEET
+   ============================================ */
+.rp-mobile-sheet-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(17,24,39,.45);
+  z-index: 1040;
+  opacity: 0; transition: opacity .2s;
+}
+.rp-mobile-sheet-overlay.is-open { display: block; opacity: 1; }
+
+.rp-mobile-sheet {
+  display: none;
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-height: 85vh;
+  background: var(--rp-surface);
+  border-radius: 20px 20px 0 0;
+  z-index: 1041;
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(0.32, 0.72, 0, 1);
+  flex-direction: column;
+}
+.rp-mobile-sheet.is-open { transform: translateY(0); }
+
+.rp-mobile-sheet__handle {
+  width: 40px; height: 4px;
+  background: var(--rp-border);
+  border-radius: 2px;
+  margin: 10px auto 6px;
+  flex-shrink: 0;
+}
+.rp-mobile-sheet__header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 8px 20px 14px;
+  border-bottom: 1px solid var(--rp-border);
+  flex-shrink: 0;
+}
+.rp-mobile-sheet__title { font-size: 16px; font-weight: 700; color: var(--rp-text); }
+.rp-mobile-sheet__sub { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
+
+.rp-mobile-sheet__body { overflow-y: auto; flex: 1; padding: 4px 12px; }
+
+.rp-mobile-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 6px 12px;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  align-items: center;
+}
+.rp-mobile-line:last-child { border-bottom: none; }
+.rp-mobile-line__info { min-width: 0; }
+.rp-mobile-line__name { font-size: 14px; font-weight: 600; color: var(--rp-text); line-height: 1.3; }
+.rp-mobile-line__meta { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
+.rp-mobile-line__price {
+  font-size: 14px; font-weight: 700; color: var(--rp-text);
+  text-align: right; font-variant-numeric: tabular-nums;
+}
+.rp-mobile-line .rp-qty { grid-column: 1; justify-self: start; }
+.rp-mobile-line .rp-icon-btn { grid-column: 2; justify-self: end; width: 38px; height: 38px; }
+
+.rp-mobile-sheet__empty { text-align: center; padding: 40px 20px; color: var(--rp-muted); }
+.rp-mobile-sheet__empty i { font-size: 32px; opacity: .4; display: block; margin-bottom: 8px; }
+
+.rp-mobile-sheet__footer {
+  padding: 16px 20px 24px;
+  border-top: 1px solid var(--rp-border);
+  background: #fafafb;
+  flex-shrink: 0;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.rp-mobile-sheet__totals {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 14px;
+}
+.rp-mobile-sheet__totals span { font-size: 13px; font-weight: 500; color: var(--rp-text-2); }
+.rp-mobile-sheet__totals strong { font-size: 24px; font-weight: 800; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+.rp-mobile-sheet__actions { display: flex; flex-direction: column; gap: 8px; }
+.rp-mobile-sheet__hold { margin: 0; }
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 1024px) {
+  .rp-desktop-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .rp-mobile-only { display: block !important; }
+
+  .rp-pos { grid-template-columns: 1fr; gap: 0; padding-bottom: 90px; }
+
+  .rp-search { margin: 12px 16px; height: 48px; }
+  .rp-search__input { font-size: 15px; }
+  .rp-search__kbd { display: none; }
+
+  .rp-card__head { padding: 16px; }
+  .rp-card__sub { display: none; }
+
+  .rp-mobile-grid { display: grid !important; padding: 12px; gap: 10px; }
+  .rp-mobile-cartbar { display: block; }
+  .rp-mobile-sheet { display: flex; }
+
+  .modal-dialog { margin: 12px; }
+  .modal-dialog-centered { min-height: calc(100% - 24px); }
+  .rp-modal__body--left { padding: 16px; }
+
+  .rp-success-state { min-height: 320px; padding: 32px 20px 28px; }
+  .rp-success-check { width: 80px; height: 80px; }
+  .rp-success-title { font-size: 20px; }
+}
+
+@media (max-width: 480px) {
+  .rp-mobile-grid { grid-template-columns: 1fr; }
+  .rp-mobile-card { padding: 14px; }
+  .rp-mobile-card__btn { height: 38px; }
+  .rp-mobile-card__name { font-size: 14px; }
+  .rp-mobile-card__price { font-size: 15px; }
+}
+</style>
+
+{% endblock %}

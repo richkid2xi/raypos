@@ -1,0 +1,58 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.env
+.venv
+env/
+
+# Database
+db.sqlite3
+*.sqlite3
+
+# Django
+*.log
+local_settings.py
+*.pot
+*.pyc
+db.sqlite3
+media/
+asert/
+staticfiles/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secret / sensitive
+*.key
+*.pem
+*.crt
+secrets.py
+.env.local
+
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Temporary / cache
+*.tmp
+*.temp
+.cache/
+*.bak
