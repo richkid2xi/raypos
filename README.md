@@ -28,7 +28,13 @@ A Django-based Point-of-Sale (POS) and pharmacy management web application, buil
 | python-dateutil | 4.0.0 |
 | Database | SQLite (`db.sqlite3`) |
 
-**There is no `requirements.txt` in the repository.** Recreate the environment from the versions above, or generate one locally with `pip freeze > ..\requirements.txt` from an existing working environment and commit it.
+## Requirements
+
+The exact dependency versions from the project's virtualenv are in `requirements.txt` (generated with `pip freeze`). Install with:
+
+```powershell
+pip install -r requirements.txt
+```
 
 Frontend vendor assets live under `raypos/static/assets/vendor/` (Bootstrap, Chart.js, ECharts, ApexCharts, Quill, TinyMCE, Boxicons, Bootstrap Icons, Simple-DataTables, RemixIcon, php-email-form). Note that the `STATIC_ROOT` setting points at `raypos/asert/` (a quirk of the original project layout — see *Configuration*).
 
@@ -79,10 +85,10 @@ From the repository root:
 ```powershell
 cd raypos
 .\venv\Scripts\Activate.ps1
-pip install "Django==6.1.4" "django-autocomplete-light==5.0.0" "django-crispy-forms==2.7" "crispy-bootstrap4==2026.2" "Pillow==13.0.0" "python-dateutil==4.9.0"
+pip install -r requirements.txt
 ```
 
-> If the version pins above don't resolve against your index, install the latest compatible versions of the same packages instead, or run `pip freeze > ..\requirements.txt` from an existing working environment and commit it.
+If you prefer explicit pins, install the versions listed in the *Tech Stack* table below.
 
 Apply migrations and run the development server:
 
@@ -185,7 +191,7 @@ These are inherited from the original codebase and were noted during a technical
 - `allowed_users` uses a mutable default argument (`allowed_roles=[]`) and only compares against the user's first group.
 - `get_base_context()` hardcodes the `Customers` group as id `2`.
 - The URL `/customers/detial/<id>/` contains a typo ("detial").
-- No `requirements.txt` is tracked (see *Tech Stack*).
+- `requirements.txt` is tracked; regenerate it with `pip freeze > requirements.txt` after changing dependencies.
 - Duplicate variable assignment exists in `CashierForm` (`amount_given` declared twice).
 - Tax is hardcoded to `Decimal('0.00')` in receipt views.
 - `publishedAt`-style tokenization is not applicable here — there is no test suite: `core/tests.py` and `user/tests.py` are empty stubs.

@@ -1,0 +1,14 @@
+# RayPOS — Python dependencies
+# Generated from the project's virtualenv (Python 3.12.10)
+# See README.md ("Tech Stack" / "Installation") for context.
+
+asgiref==3.13.0
+crispy-bootstrap4==2026.2
+crispy-bootstrap5==2026.9
+Django==6.1.4
+django-autocomplete-light==5.0.0
+django-crispy-forms==2.7
+Pillow==13.0.0
+python-dateutil==4.0.0
+sqlparse==0.6.1
+tzdata==2026.6
