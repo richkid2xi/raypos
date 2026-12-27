@@ -1,6 +1,8 @@
+import { ChevronRight } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 
+import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { renderBrand } from '../components/Logo'
 import { hero, images } from '../content'
@@ -22,16 +24,29 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 -top-[84px] h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--color-accent-bg),transparent_70%)]"
       />
       <Container className="relative">
-        <motion.h1
-          id="hero-title"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease }}
-          className="max-w-[820px] text-[32px] font-normal leading-[1.22] tracking-[-0.025em] sm:text-[clamp(34px,2.5625vw,41px)]"
-        >
-          <span className="block text-ink">{renderBrand(hero.title)}</span>
-          <span className="block text-muted">{hero.subtitle}</span>
-        </motion.h1>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <motion.h1
+            id="hero-title"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease }}
+            className="max-w-[820px] text-[32px] font-normal leading-[1.22] tracking-[-0.025em] sm:text-[clamp(34px,2.5625vw,41px)]"
+          >
+            <span className="block text-ink">{renderBrand(hero.title)}</span>
+            <span className="block text-muted">{hero.subtitle}</span>
+          </motion.h1>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.1, ease }}
+            className="shrink-0"
+          >
+            <ButtonLink href={hero.cta.href} size="lg" icon={<ChevronRight className="size-4" aria-hidden />}>
+              {hero.cta.label}
+            </ButtonLink>
+          </motion.div>
+        </div>
 
         <div className="mt-14 grid items-center gap-10 sm:mt-[clamp(48px,4.4vw,72px)] lg:grid-cols-[minmax(0,1025fr)_minmax(0,341fr)] lg:gap-[clamp(32px,3.4vw,54px)]">
           <motion.div

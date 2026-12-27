@@ -51,6 +51,7 @@ export const signIn = {
 export const hero = {
   title: 'Meet RayPos',
   subtitle: 'Pharmacy inventory and POS, in one calm system.',
+  cta: { label: 'Start for free', href: '/docs' },
   pitchTitle: 'Every shelf, every sale, in sync.',
   pitch: 'Batch-level stock, expiry alerts and a fast counter checkout, built in Ghana for community pharmacies, clinics and chemist shops.',
   featuresLabel: 'At the counter',
@@ -207,7 +208,7 @@ export const footer = {
       links: [
         { label: 'Setup guide', href: '/docs' },
         { label: 'Import products', href: '/docs#import' },
-        { label: 'Try the API', href: '/docs#try' },
+        { label: 'Opening checklist', href: '/docs#checklist' },
         { label: 'Demo dashboard', href: '/dashboard' },
       ],
     },
@@ -481,84 +482,79 @@ export const dashboard = {
 /* Docs quickstart                                                     */
 /* ------------------------------------------------------------------ */
 
-export type Lang = 'ts' | 'py' | 'curl'
+export type Lang = 'py' | 'ts'
 
 export const docs = {
-  title: 'Setup and API',
-  lead: 'Open your pharmacy in RayPos in about an afternoon. Start with the product import, then connect your own app with the stock API if you need it.',
+  title: 'Setup guide',
+  lead: 'Open your pharmacy in RayPos in about an afternoon. Import your stock list, receive deliveries and open the till — no technical skills needed.',
   langs: [
-    { value: 'ts', label: 'CSV import' },
     { value: 'py', label: 'Counter steps' },
-    { value: 'curl', label: 'API call' },
+    { value: 'ts', label: 'Sample spreadsheet' },
   ] as { value: Lang; label: string }[],
   steps: [
     {
       id: 'import',
       title: 'Import your products',
-      body: 'Download the product template, add one row per SKU and upload it under Settings, Products. RayPos checks every barcode, price and expiry date before it saves anything.',
+      body: 'Download the product template, add one row per item and upload it under Settings, Products. RayPos checks every barcode, price and expiry date before saving anything.',
       code: {
+        py: 'Settings > Products > Import CSV\n1. Download the Excel or CSV template\n2. Add your product names, barcodes and prices\n3. Upload and review before saving',
         ts: 'name,generic,barcode,unit,price\nParacetamol 500mg,Paracetamol,6031000000001,tablet,4.00\nAmoxicillin 500mg,Amoxicillin,6031000000002,capsule,6.50\nSalbutamol nebule,Salbutamol,6031000000003,nebule,11.00',
-        py: 'Settings > Products > Import CSV\n1. Download the template\n2. Add one row per SKU\n3. Upload and review the 2,148 rows',
-        curl: 'curl https://api.raypos.com.gh/v1/products/import \\\n  -H "Authorization: Bearer rp_live_..." \\\n  -F file=@products.csv',
       },
     },
     {
       id: 'batches',
       title: 'Receive your first delivery',
-      body: 'Scan each box as it arrives. Every lot gets a batch number, expiry date and cost price, so FEFO picking and expiry radar start working at once.',
+      body: 'Scan each box as it arrives. Every delivery gets a batch number, expiry date and cost price, so earliest-expiry stock sells first and expiry alerts start right away.',
       code: {
-        ts: "await raypos.batches.create({\n  product: 'amoxicillin-500mg',\n  lot: 'A4-118',\n  qty: 100,\n  expires: '2027-08-31',\n  cost: 4.10,\n})",
-        py: 'Products > Receive stock\n1. Scan the lot barcode\n2. Check the expiry date\n3. Enter the cost price and quantity',
-        curl: 'curl https://api.raypos.com.gh/v1/batches \\\n  -H "Authorization: Bearer rp_live_..." \\\n  -d product=amoxicillin-500mg -d lot=A4-118 -d qty=100 -d expires=2027-08-31',
+        py: 'Products > Receive stock\n1. Scan the product or box barcode\n2. Check the batch number and expiry date\n3. Enter the quantity and cost price',
+        ts: 'product,batch,qty,expires,cost\nAmoxicillin 500mg,A4-118,100,2027-08-31,4.10\nParacetamol 500mg,B2-093,250,2028-02-28,2.20\nInsulin 100 IU,I1-077,20,2027-03-15,68.00',
       },
     },
     {
       id: 'till',
       title: 'Open the till',
-      body: 'Set an opening cash float for each till. Sales, returns and cash counts post to the same shift, so the Z-report is ready when you close.',
+      body: 'Set an opening cash float for each till before serving customers. Sales, returns and cash counts stay grouped to the same shift for an accurate end-of-day report.',
       code: {
-        ts: "await raypos.shifts.open({\n  branch: 'br_main',\n  till: 'counter_1',\n  openingFloat: 2000,\n})",
-        py: 'Counter > Open shift\n1. Count the opening float\n2. Pick the till and cashier\n3. Start scanning sales',
-        curl: 'curl https://api.raypos.com.gh/v1/shifts \\\n  -H "Authorization: Bearer rp_live_..." \\\n  -d branch=br_main -d till=counter_1 -d opening_float=2000',
+        py: 'Counter > Open shift\n1. Select your branch and till\n2. Enter the opening cash float\n3. Confirm cashier and start serving',
+        ts: 'branch,till,cashier,opening_float\nOsu Branch,Counter 1,Ama Mensah,2000.00\nOsu Branch,Counter 2,Kwame Boateng,1000.00',
       },
     },
     {
       id: 'events',
-      title: 'Sync sales and stock',
-      body: 'Each sale records one stock.sold event per line. Send your own events with the same shape and the stock ledger updates at once.',
+      title: 'Sell and print receipts',
+      body: 'Scan barcodes or search by brand or generic name. Accept cash, card or mobile money and print clean receipts — sales keep running even when the internet drops.',
       code: {
-        ts: "await raypos.events.ingest({\n  event: 'stock.sold',\n  customer: 'cus_branch1',\n  value: 2,\n})",
-        py: 'Counter > Scan or search\n1. Pick the product and batch\n2. Take cash, card or e-wallet\n3. Print the receipt',
-        curl: 'curl https://api.raypos.com.gh/v1/events \\\n  -H "Authorization: Bearer rp_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d \'{"event":"stock.sold","customer":"cus_branch1","value":2}\'',
+        py: 'Counter > New sale\n1. Scan or search for the item\n2. Choose cash, card or mobile money\n3. Print or share the receipt',
+        ts: 'receipt,item,qty,payment,total\n#1042,Amoxicillin 500mg,2,MTN MoMo,13.00\n#1043,Paracetamol 500mg,3,Cash,12.00',
       },
     },
     {
       id: 'usage',
-      title: 'Read live stock',
-      body: 'Pull on-hand quantities by branch, including near-expiry batches, to power your own reports or a customer storefront.',
+      title: 'Check stock and expiry',
+      body: 'View what is on hand across every branch, spot batches expiring within 90 days, and export stock or sales reports to Excel or CSV anytime.',
       code: {
-        ts: "const stock = await raypos.stock.get({ branch: 'br_main' })\nconsole.log(stock.items['amoxicillin-500mg'].onHand)",
-        py: 'Reports > Stock on hand\n1. Filter by branch or category\n2. Check the expiry column\n3. Export to Excel or CSV',
-        curl: 'curl "https://api.raypos.com.gh/v1/stock?branch=br_main" \\\n  -H "Authorization: Bearer rp_live_..."',
+        py: 'Reports > Stock on hand\n1. Filter by branch, category or expiry window\n2. Flag items running low for reorder\n3. Export to Excel or CSV',
+        ts: 'branch,item,on_hand,next_expiry,status\nOsu Branch,Amoxicillin 500mg,4,2027-08-31,Low stock\nOsu Branch,Salbutamol nebule,6,2027-02-14,Expiring soon',
       },
     },
   ],
-  try: {
-    id: 'try',
-    title: 'Try the stock API',
-    body: 'Send a stock event to this site\'s Worker, which validates it exactly like the real RayPos API. Leave a field empty or break the event name to see a 422.',
-    event: 'Event name',
-    customer: 'Branch id',
-    value: 'Quantity',
-    submit: 'Send event',
-    response: 'Response',
-    idle: 'Send an event to see the response.',
+  checklist: {
+    id: 'checklist',
+    title: 'Opening-day checklist',
+    body: 'Tick off these quick steps before your first shift on RayPos.',
+    items: [
+      { id: 'stock-list', label: 'Export your current stock list from Excel or your old system' },
+      { id: 'hardware', label: 'Connect your barcode scanner and 58 mm or 80 mm receipt printer' },
+      { id: 'staff', label: 'Add cashier and pharmacist accounts with the right permissions' },
+      { id: 'float', label: 'Count and enter the opening cash float for each till' },
+      { id: 'test-sale', label: 'Run one test sale and print a sample receipt' },
+    ],
   },
   next: {
     title: 'Next steps',
     links: [
       { label: 'Open the demo dashboard', href: '/dashboard' },
-      { label: 'Compare plans', href: '/pricing' },
+      { label: 'See plans (Free)', href: '/pricing' },
       { label: 'See what shipped recently', href: '/changelog' },
     ],
   },

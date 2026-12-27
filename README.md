@@ -28,7 +28,7 @@ Built in Ghana for community pharmacies, clinics, and chemist shops.
 - **Marketing site** — hero with interactive live pharmacy counter card, features, workflow, stats, and CSV import preview
 - **Interactive demo dashboard** — sample sales overview, customers, and usage meters (`/dashboard`)
 - **Pricing page** — currently **Free**, with plan comparison, branch estimator, community program form, and FAQ (`/pricing`)
-- **Blog, Docs & Changelog** — articles, quickstart guide with interactive API console, and release notes
+- **Blog, Setup Guide & Changelog** — articles, pharmacy setup guide with an opening-day checklist, and release notes
 - **Dark & light mode** — automatic mint/deep-green **RayPos** branding across both themes
 - **Design system showcase** — every token and reusable component live at `/styleguide`
 
@@ -83,7 +83,7 @@ Open **`http://localhost:5352`** in your browser to view the site. Changes you s
 | `/pricing` | Plans (Free), comparison table, branch estimator, community program, FAQ |
 | `/blog`, `/blog/:slug` | Blog index and articles |
 | `/changelog` | Product updates and email subscribe form |
-| `/docs` | Setup guide and interactive API console |
+| `/docs` | Pharmacy setup guide and interactive opening-day checklist |
 | `/dashboard` | Interactive demo dashboard (`/customers`, `/meters`) |
 | `/terms`, `/privacy` | Legal pages |
 | `/styleguide` | Colors, typography, and UI component showcase |

@@ -1,31 +1,23 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 
-import { Badge } from '../components/Badge'
-import { Button } from '../components/Button'
 import { CodeBlock } from '../components/CodeBlock'
 import { Container } from '../components/Container'
-import { Input } from '../components/Field'
 import { Panel } from '../components/Panel'
 import { Segmented } from '../components/Segmented'
 import { docs } from '../content'
 import type { Lang } from '../content'
-import { api } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useSeo } from '../lib/seo'
 import { Link } from '../lib/router'
 import { KEYS, useStored } from '../lib/store'
-import { validateEvent } from '../shared/validate'
 
-const toc = [...docs.steps.map((s) => ({ id: s.id, title: s.title })), { id: docs.try.id, title: docs.try.title }]
+const toc = [...docs.steps.map((s) => ({ id: s.id, title: s.title })), { id: docs.checklist.id, title: docs.checklist.title }]
 const tocIds = toc.map((t) => t.id)
 
 function useScrollSpy(ids: string[]) {
   const [active, setActive] = useState(ids[0])
   useEffect(() => {
-    // The current section is the last one whose top has passed 35% of the
-    // viewport; at the very bottom of the page it is the last section.
     let raf = 0
     const update = () => {
       raf = 0
@@ -53,77 +45,64 @@ function useScrollSpy(ids: string[]) {
   return active
 }
 
-type Result = { status: number; body: unknown } | null
-
-function TryIt() {
-  const [form, setForm] = useState({ event: 'stock.sold', customer: 'cus_branch1', value: '2' })
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<Result>(null)
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
-
-  // The page checks fields first; "Send anyway" skips that to show the
-  // Worker's own 422.
-  const send = async (skipCheck: boolean) => {
-    const local = validateEvent(form)
-    setErrors(skipCheck ? {} : local)
-    if (!skipCheck && Object.keys(local).length) return
-    setLoading(true)
-    const body = { ...form, value: form.value === '' ? '' : Number(form.value) }
-    const res = await api('/api/events', { body })
-    setLoading(false)
-    setResult({ status: res.status, body: res.data ?? { error: 'network_error', message: 'Could not reach the Worker.' } })
-    if (res.status === 422) setErrors(((res.data as { errors?: Record<string, string> }) ?? {}).errors ?? {})
-  }
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    send(false)
-  }
-  const hasLocalErrors = Object.keys(errors).length > 0
+function OpeningChecklist() {
+  const [done, setDone] = useState<Record<string, boolean>>({})
+  const toggle = (id: string) => setDone((prev) => ({ ...prev, [id]: !prev[id] }))
+  const completed = docs.checklist.items.filter((i) => done[i.id]).length
 
   return (
-    <div className="grid gap-1.5 lg:grid-cols-2">
-      <Panel variant="inset" className="p-6">
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <Input label={docs.try.event} mono value={form.event} onChange={set('event')} error={errors.event} spellCheck={false} autoCapitalize="off" />
-          <Input label={docs.try.customer} mono value={form.customer} onChange={set('customer')} error={errors.customer} spellCheck={false} autoCapitalize="off" />
-          <Input label={docs.try.value} mono inputMode="decimal" value={form.value} onChange={set('value')} error={errors.value} />
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="submit" loading={loading}>
-              {docs.try.submit}
-            </Button>
-            {hasLocalErrors && !loading && (
-              <Button variant="ghost" onClick={() => send(true)}>
-                Send anyway
-              </Button>
-            )}
-          </div>
-        </form>
-      </Panel>
-      <div className="flex min-h-[300px] flex-col overflow-hidden rounded-card-sm border border-line bg-panel">
-        <div className="flex min-h-11 items-center justify-between border-b border-line px-4 text-[13px] text-muted">
-          <span className="font-mono">POST /api/events</span>
-          {result && (
-            <Badge tone={result.status >= 200 && result.status < 300 ? 'success' : 'danger'} dot>
-              {result.status || 'Network error'}
-            </Badge>
-          )}
-        </div>
-        <pre className="flex-1 overflow-x-auto p-4 font-mono text-[13px] leading-6 text-ink-2" aria-live="polite" tabIndex={0} aria-label={docs.try.response}>
-          {result ? JSON.stringify(result.body, null, 2) : <span className="text-faint">{docs.try.idle}</span>}
-        </pre>
+    <Panel variant="inset" className="p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3 text-[13px] text-muted">
+        <span>
+          {completed} of {docs.checklist.items.length} completed
+        </span>
+        {completed > 0 && (
+          <button type="button" onClick={() => setDone({})} className="text-muted underline-offset-4 hover:text-ink hover:underline">
+            Clear
+          </button>
+        )}
       </div>
-    </div>
+      <ul className="space-y-2">
+        {docs.checklist.items.map((item) => {
+          const checked = !!done[item.id]
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-pressed={checked}
+                onClick={() => toggle(item.id)}
+                className={cx(
+                  'flex w-full items-start gap-3 rounded-control-sm border px-4 py-3 text-left text-[15px] transition-colors',
+                  checked ? 'border-accent/40 bg-accent-bg text-ink' : 'border-line bg-panel text-ink-2 hover:border-line-strong hover:text-ink',
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cx(
+                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-[6px] border transition-colors',
+                    checked ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong bg-transparent',
+                  )}
+                >
+                  {checked && <Check className="size-3.5" strokeWidth={2.5} />}
+                </span>
+                <span className={cx(checked && 'line-through opacity-80')}>{item.label}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </Panel>
   )
 }
 
 export function DocsPage() {
   useSeo({
-    title: 'Setup guide and stock API',
-    description: 'Set up RayPos for your Ghanaian pharmacy in one afternoon. Import products from CSV, receive deliveries, open the till and try the stock API.',
+    title: 'Setup guide',
+    description: 'Set up RayPos for your Ghanaian pharmacy in one afternoon. Import products, receive deliveries, open the till and start selling.',
     path: '/docs',
   })
-  const [lang, setLang] = useStored<Lang>(KEYS.lang, 'ts')
+  const [storedView, setLang] = useStored<Lang>(KEYS.lang, 'py')
+  const lang: Lang = storedView === 'ts' ? 'ts' : 'py'
   const active = useScrollSpy(tocIds)
 
   return (
@@ -154,7 +133,7 @@ export function DocsPage() {
           <h1 className="mt-3 text-[34px] leading-[1.2] tracking-[-0.025em] sm:text-[41px]">{docs.title}</h1>
           <p className="mt-4 max-w-[640px] text-[17px] leading-7 text-muted">{docs.lead}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Segmented label="Code language" options={docs.langs} value={lang} onChange={setLang} />
+            <Segmented label="View format" options={docs.langs} value={lang} onChange={setLang} />
           </div>
 
           <ol className="mt-12 space-y-14">
@@ -168,14 +147,14 @@ export function DocsPage() {
                 <CodeBlock className="mt-5" code={s.code[lang]} title={docs.langs.find((l) => l.value === lang)?.label} />
               </li>
             ))}
-            <li id={docs.try.id} className="scroll-mt-8">
+            <li id={docs.checklist.id} className="scroll-mt-8">
               <div className="flex items-baseline gap-3">
                 <span className="tabular font-mono text-[13px] text-faint">{String(docs.steps.length + 1).padStart(2, '0')}</span>
-                <h2 className="text-[22px] tracking-[-0.015em]">{docs.try.title}</h2>
+                <h2 className="text-[22px] tracking-[-0.015em]">{docs.checklist.title}</h2>
               </div>
-              <p className="mt-2 max-w-[640px] text-[15px] leading-7 text-muted">{docs.try.body}</p>
+              <p className="mt-2 max-w-[640px] text-[15px] leading-7 text-muted">{docs.checklist.body}</p>
               <div className="mt-5">
-                <TryIt />
+                <OpeningChecklist />
               </div>
             </li>
           </ol>
