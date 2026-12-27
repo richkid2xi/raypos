@@ -43,7 +43,7 @@ function useCredits() {
 }
 
 const statusTone: Record<CustomerStatus, BadgeTone> = { active: 'success', trial: 'neutral', past_due: 'warning' }
-const statusLabel: Record<CustomerStatus, string> = { active: 'Active', trial: 'Trial', past_due: 'Past due' }
+const statusLabel: Record<CustomerStatus, string> = { active: 'Active', trial: 'Onboarding', past_due: 'Restock due' }
 
 const margin = (c: Customer) => (c.mrr > 0 ? (c.mrr - c.cost) / c.mrr : null)
 
@@ -130,8 +130,8 @@ function Overview() {
           action={
             <ChartLegend
               items={[
-                { label: 'Revenue' },
-                { label: 'Cost', dashed: true },
+                { label: 'Sales' },
+                { label: 'Stock cost', dashed: true },
               ]}
             />
           }
@@ -139,7 +139,7 @@ function Overview() {
           {loading || !state.data ? (
             <Skeleton className="h-[280px] w-full" />
           ) : (
-            <LineChart points={state.data.points} height={280} label={`Daily revenue and inference cost, last ${range} days`} className={cx(state.status === 'loading' && 'opacity-50')} />
+            <LineChart points={state.data.points} height={280} label={`Daily sales revenue and stock cost, last ${range} days`} className={cx(state.status === 'loading' && 'opacity-50')} />
           )}
         </Card>
 
@@ -222,7 +222,7 @@ function CustomerTable({ rows, compactTable, sort, onSort }: { rows: Customer[];
   }
   const ariaSort = (key: SortKey) => (sort?.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined)
   return (
-    <div className="relative -mx-5 overflow-x-auto sm:-mx-6" role="region" aria-label="Customers table" tabIndex={0}>
+    <div className="relative -mx-5 overflow-x-auto sm:-mx-6" role="region" aria-label="Branches table" tabIndex={0}>
       <table className="w-full min-w-[720px] text-left text-[14px]">
         <thead>
           <tr className="border-b border-line text-[13px] text-muted">
@@ -346,7 +346,7 @@ function CustomerDrawer({ customer, onClose }: { customer: Customer | null; onCl
           <form onSubmit={grant} noValidate className="rounded-card-sm border border-line p-4">
             <h3 className="text-[15px]">{d.customers.grant}</h3>
             <div className="mt-3 flex items-start gap-2">
-              <Input label={d.customers.grantLabel} prefix="$" inputMode="decimal" placeholder="500" value={amount} onChange={(e) => setAmount(e.target.value)} error={error} className="flex-1" />
+              <Input label={d.customers.grantLabel} prefix="GH₵" inputMode="decimal" placeholder="500" value={amount} onChange={(e) => setAmount(e.target.value)} error={error} className="flex-1" />
               <Button type="submit" variant="secondary" loading={granting} className="mt-[26px]">
                 Grant
               </Button>
@@ -460,7 +460,7 @@ function NewMeterDialog({ open, onClose, taken, onCreate }: { open: boolean; onC
     const res = await api<Meter & { errors?: Record<string, string> }>('/api/meters', { body: { ...form, unitPrice: Number(form.unitPrice), taken } })
     if (res.ok && res.data) {
       const usage = 0
-      onCreate({ ...res.data, usage, alertAt: 1_000_000 })
+      onCreate({ ...res.data, usage, alertAt: 1_000 })
       onClose()
     } else if (res.status === 422) {
       setErrors(res.data?.errors ?? {})
@@ -471,14 +471,14 @@ function NewMeterDialog({ open, onClose, taken, onCreate }: { open: boolean; onC
   return (
     <Dialog open={open} onClose={onClose} title={d.meters.createTitle} description={d.meters.createDesc}>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <Input label={d.meters.fields.event} mono placeholder="audio.minutes" hint={d.meters.eventHint} value={form.event} onChange={set('event')} error={errors.event} spellCheck={false} autoCapitalize="off" data-autofocus />
-        <Input label={d.meters.fields.name} placeholder="Audio minutes" value={form.name} onChange={set('name')} error={errors.name} />
+        <Input label={d.meters.fields.event} mono placeholder="stock.dispensed" hint={d.meters.eventHint} value={form.event} onChange={set('event')} error={errors.event} spellCheck={false} autoCapitalize="off" data-autofocus />
+        <Input label={d.meters.fields.name} placeholder="Dispensed units" value={form.name} onChange={set('name')} error={errors.name} />
         <Select label={d.meters.fields.aggregation} options={aggregations} value={form.aggregation} onChange={set('aggregation')} error={errors.aggregation} />
         <div className="grid grid-cols-2 gap-3">
-          <Input label={d.meters.fields.unitPrice} prefix="$" inputMode="decimal" placeholder="0.006" value={form.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} />
-          <Input label={d.meters.fields.unit} placeholder="minute" value={form.unit} onChange={set('unit')} error={errors.unit} autoCapitalize="off" />
+          <Input label={d.meters.fields.unitPrice} prefix="GH₵" inputMode="decimal" placeholder="25" value={form.unitPrice} onChange={set('unitPrice')} error={errors.unitPrice} />
+          <Input label={d.meters.fields.unit} placeholder="pack" value={form.unit} onChange={set('unit')} error={errors.unit} autoCapitalize="off" />
         </div>
-        {state === 'failed' && <Notice tone="error">Could not reach the server. Your meter was not created.</Notice>}
+        {state === 'failed' && <Notice tone="error">Could not reach the server. Your counter was not created.</Notice>}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="ghost" onClick={onClose}>
             {d.meters.cancel}
@@ -502,8 +502,8 @@ function Meters() {
 
   const test = async (m: Meter) => {
     setSending(m.id)
-    const value = m.aggregation === 'count' || m.aggregation === 'unique' ? 1 : Math.round(500 + Math.random() * 4000)
-    const res = await api('/api/events', { body: { event: m.event, customer: 'cus_acme', value } })
+    const value = m.aggregation === 'count' || m.aggregation === 'unique' ? 1 : Math.round(10 + Math.random() * 60)
+    const res = await api('/api/events', { body: { event: m.event, customer: 'cus_adom', value } })
     setSending(null)
     if (res.ok) {
       setUsage((u) => ({ ...u, [m.id]: (u[m.id] ?? 0) + value }))
@@ -563,7 +563,7 @@ function Meters() {
                   </div>
                   <p className="tabular mt-6 text-[28px] tracking-[-0.02em]">{compact(u)}</p>
                   <p className="text-[13px] text-muted">
-                    {unitPrice(m.unitPrice, m.unit)} <span className="text-faint">billed</span> {money(u * m.unitPrice)}
+                    {unitPrice(m.unitPrice, m.unit)} <span className="text-faint">est. value</span> {money(u * m.unitPrice)}
                   </p>
                   <div className="mt-5">
                     <MeterBar value={u} max={m.alertAt} label={`${m.name} usage against alert`} />
@@ -605,7 +605,7 @@ function Meters() {
             onClick={() => {
               if (!removing) return
               setMeters((ms) => ms.filter((x) => x.id !== removing.id))
-              toast(`Meter ${removing.event} deleted.`)
+              toast(`Counter ${removing.event} deleted.`)
               setRemoving(null)
             }}
           >
@@ -624,7 +624,7 @@ function Meters() {
 export function DashboardPage() {
   const { path } = useLocation()
   useSeo({
-    title: path === '/dashboard/customers' ? 'Customers demo' : path === '/dashboard/meters' ? 'Meters demo' : 'Overview demo',
+    title: path === '/dashboard/customers' ? 'Branches demo' : path === '/dashboard/meters' ? 'Stock counters demo' : 'Overview demo',
     description: 'Interactive RayPos demo dashboard with sample pharmacy data.',
     path,
   })

@@ -359,7 +359,7 @@ export type Customer = {
   id: string
   name: string
   email: string
-  plan: 'Starter' | 'Growth' | 'Scale'
+  plan: 'Counter' | 'Pharmacy' | 'Chain'
   status: CustomerStatus
   country: string
   mrr: number
@@ -370,18 +370,18 @@ export type Customer = {
 }
 
 export const customers: Customer[] = [
-  { id: 'cus_adom', name: 'Adom Chemist', email: 'ops@adomchemist.com.gh', plan: 'Scale', status: 'active', country: 'Greater Accra', mrr: 4841.74, usage: 9_220_000_000, cost: 2109.08, credits: 2500, since: '2025-03-14' },
-  { id: 'cus_kumasi', name: 'Kumasi Central Pharmacy', email: 'billing@kumasicentral.com.gh', plan: 'Growth', status: 'active', country: 'Ashanti', mrr: 2820.1, usage: 4_310_000_000, cost: 1220.55, credits: 0, since: '2025-06-02' },
-  { id: 'cus_takoradi', name: 'Takoradi Health Mart', email: 'ops@takoradihealth.com.gh', plan: 'Growth', status: 'active', country: 'Western', mrr: 2412.4, usage: 3_050_000_000, cost: 910.3, credits: 750, since: '2025-01-21' },
-  { id: 'cus_tamale', name: 'Tamale Care Pharmacy', email: 'finance@tamalecare.com.gh', plan: 'Scale', status: 'past_due', country: 'Northern', mrr: 3120.0, usage: 2_640_000_000, cost: 1405.2, credits: 0, since: '2024-11-08' },
-  { id: 'cus_cape', name: 'Cape Coast Chemists', email: 'ap@capecoastchemists.com.gh', plan: 'Growth', status: 'active', country: 'Central', mrr: 2380.65, usage: 1_870_000_000, cost: 840.0, credits: 300, since: '2025-08-19' },
-  { id: 'cus_ho', name: 'Volta Wellness Pharmacy', email: 'accounts@voltawellness.com.gh', plan: 'Growth', status: 'active', country: 'Volta', mrr: 1905.2, usage: 1_210_000_000, cost: 610.75, credits: 0, since: '2025-04-30' },
-  { id: 'cus_tema', name: 'Tema Community Pharmacy', email: 'team@temapharmacy.com.gh', plan: 'Starter', status: 'trial', country: 'Greater Accra', mrr: 0, usage: 182_000_000, cost: 96.4, credits: 100, since: '2026-10-28' },
-  { id: 'cus_east', name: 'Koforidua Family Pharmacy', email: 'billing@koforiduafamily.com.gh', plan: 'Scale', status: 'active', country: 'Eastern', mrr: 4210.0, usage: 5_480_000_000, cost: 1802.9, credits: 5000, since: '2024-09-12' },
-  { id: 'cus_sunyani', name: 'Sunyani Good Health', email: 'hi@sunyanigoodhealth.com.gh', plan: 'Starter', status: 'active', country: 'Bono', mrr: 860.3, usage: 340_000_000, cost: 290.1, credits: 0, since: '2026-02-05' },
-  { id: 'cus_techiman', name: 'Techiman Royal Pharmacy', email: 'pay@techimanroyal.com.gh', plan: 'Growth', status: 'past_due', country: 'Bono East', mrr: 2140.85, usage: 920_000_000, cost: 880.4, credits: 0, since: '2025-10-17' },
-  { id: 'cus_winneba', name: 'Winneba Clinic Pharmacy', email: 'cfo@winnebaclinic.com.gh', plan: 'Starter', status: 'trial', country: 'Central', mrr: 0, usage: 64_000_000, cost: 31.2, credits: 50, since: '2026-11-03' },
-  { id: 'cus_bolga', name: 'Bolga Ridge Pharmacy', email: 'admin@bolgaridge.com.gh', plan: 'Growth', status: 'active', country: 'Upper East', mrr: 1988.0, usage: 1_420_000_000, cost: 834.6, credits: 200, since: '2025-12-01' },
+  { id: 'cus_adom', name: 'Adom Chemist', email: 'ops@adomchemist.com.gh', plan: 'Chain', status: 'active', country: 'Greater Accra', mrr: 4841.74, usage: 3_420, cost: 2109.08, credits: 2500, since: '2025-03-14' },
+  { id: 'cus_kumasi', name: 'Kumasi Central Pharmacy', email: 'billing@kumasicentral.com.gh', plan: 'Pharmacy', status: 'active', country: 'Ashanti', mrr: 2820.1, usage: 1_940, cost: 1220.55, credits: 0, since: '2025-06-02' },
+  { id: 'cus_takoradi', name: 'Takoradi Health Mart', email: 'ops@takoradihealth.com.gh', plan: 'Pharmacy', status: 'active', country: 'Western', mrr: 2412.4, usage: 1_610, cost: 910.3, credits: 750, since: '2025-01-21' },
+  { id: 'cus_tamale', name: 'Tamale Care Pharmacy', email: 'finance@tamalecare.com.gh', plan: 'Chain', status: 'past_due', country: 'Northern', mrr: 3120.0, usage: 2_180, cost: 1405.2, credits: 0, since: '2024-11-08' },
+  { id: 'cus_cape', name: 'Cape Coast Chemists', email: 'ap@capecoastchemists.com.gh', plan: 'Pharmacy', status: 'active', country: 'Central', mrr: 2380.65, usage: 1_470, cost: 840.0, credits: 300, since: '2025-08-19' },
+  { id: 'cus_ho', name: 'Volta Wellness Pharmacy', email: 'accounts@voltawellness.com.gh', plan: 'Pharmacy', status: 'active', country: 'Volta', mrr: 1905.2, usage: 1_120, cost: 610.75, credits: 0, since: '2025-04-30' },
+  { id: 'cus_tema', name: 'Tema Community Pharmacy', email: 'team@temapharmacy.com.gh', plan: 'Counter', status: 'trial', country: 'Greater Accra', mrr: 0, usage: 240, cost: 96.4, credits: 100, since: '2026-10-28' },
+  { id: 'cus_east', name: 'Koforidua Family Pharmacy', email: 'billing@koforiduafamily.com.gh', plan: 'Chain', status: 'active', country: 'Eastern', mrr: 4210.0, usage: 2_890, cost: 1802.9, credits: 5000, since: '2024-09-12' },
+  { id: 'cus_sunyani', name: 'Sunyani Good Health', email: 'hi@sunyanigoodhealth.com.gh', plan: 'Counter', status: 'active', country: 'Bono', mrr: 860.3, usage: 530, cost: 290.1, credits: 0, since: '2026-02-05' },
+  { id: 'cus_techiman', name: 'Techiman Royal Pharmacy', email: 'pay@techimanroyal.com.gh', plan: 'Pharmacy', status: 'past_due', country: 'Bono East', mrr: 2140.85, usage: 1_310, cost: 880.4, credits: 0, since: '2025-10-17' },
+  { id: 'cus_winneba', name: 'Winneba Clinic Pharmacy', email: 'cfo@winnebaclinic.com.gh', plan: 'Counter', status: 'trial', country: 'Central', mrr: 0, usage: 115, cost: 31.2, credits: 50, since: '2026-11-03' },
+  { id: 'cus_bolga', name: 'Bolga Ridge Pharmacy', email: 'admin@bolgaridge.com.gh', plan: 'Pharmacy', status: 'active', country: 'Upper East', mrr: 1988.0, usage: 1_240, cost: 834.6, credits: 200, since: '2025-12-01' },
 ]
 
 export type Aggregation = 'sum' | 'count' | 'max' | 'unique'
@@ -398,18 +398,18 @@ export type Meter = {
 }
 
 export const meters: Meter[] = [
-  { id: 'mtr_tokens_in', event: 'tokens.in', name: 'Input tokens', aggregation: 'sum', unit: 'token', unitPrice: 0.0000005, usage: 18_420_000_000, alertAt: 25_000_000_000 },
-  { id: 'mtr_tokens_out', event: 'tokens.out', name: 'Output tokens', aggregation: 'sum', unit: 'token', unitPrice: 0.000002, usage: 6_210_000_000, alertAt: 8_000_000_000 },
-  { id: 'mtr_images', event: 'images.generated', name: 'Images generated', aggregation: 'count', unit: 'image', unitPrice: 0.02, usage: 412_300, alertAt: 600_000 },
-  { id: 'mtr_gpu', event: 'gpu.seconds', name: 'GPU seconds', aggregation: 'sum', unit: 'second', unitPrice: 0.0011, usage: 3_120_400, alertAt: 3_500_000 },
-  { id: 'mtr_seats', event: 'seats.active', name: 'Active seats', aggregation: 'unique', unit: 'seat', unitPrice: 12, usage: 1_284, alertAt: 2_000 },
+  { id: 'mtr_rx', event: 'prescriptions.filled', name: 'Prescriptions filled', aggregation: 'count', unit: 'script', unitPrice: 45, usage: 1_840, alertAt: 2_500 },
+  { id: 'mtr_otc', event: 'otc.sales', name: 'OTC packs sold', aggregation: 'sum', unit: 'pack', unitPrice: 18.5, usage: 4_210, alertAt: 5_500 },
+  { id: 'mtr_batches', event: 'batches.expiring', name: 'Batches expiring (90d)', aggregation: 'count', unit: 'batch', unitPrice: 120, usage: 38, alertAt: 60 },
+  { id: 'mtr_reorders', event: 'po.sent', name: 'Supplier orders', aggregation: 'count', unit: 'order', unitPrice: 380, usage: 94, alertAt: 120 },
+  { id: 'mtr_tills', event: 'tills.active', name: 'Active tills', aggregation: 'unique', unit: 'till', unitPrice: 0, usage: 18, alertAt: 25 },
 ]
 
 export const aggregations: { value: Aggregation; label: string }[] = [
-  { value: 'sum', label: 'Sum of value' },
+  { value: 'sum', label: 'Sum of quantity' },
   { value: 'count', label: 'Count of events' },
-  { value: 'max', label: 'Max of value' },
-  { value: 'unique', label: 'Unique customers' },
+  { value: 'max', label: 'Max quantity' },
+  { value: 'unique', label: 'Unique tills' },
 ]
 
 export const dashboard = {
@@ -417,8 +417,8 @@ export const dashboard = {
   env: 'Demo data',
   tabs: [
     { label: 'Overview', href: '/dashboard' },
-    { label: 'Customers', href: '/dashboard/customers' },
-    { label: 'Meters', href: '/dashboard/meters' },
+    { label: 'Branches', href: '/dashboard/customers' },
+    { label: 'Stock counters', href: '/dashboard/meters' },
   ],
   overview: {
     title: 'Overview',
@@ -426,54 +426,54 @@ export const dashboard = {
       { value: '30', label: '30 days' },
       { value: '90', label: '90 days' },
     ],
-    kpis: { revenue: 'Revenue', cost: 'Inference cost', margin: 'Gross margin', customers: 'Paying customers' },
-    chartTitle: 'Revenue and cost',
-    metersTitle: 'Usage meters',
-    metersLink: 'All meters',
-    topTitle: 'Top customers',
-    topLink: 'All customers',
-    error: 'We could not load metrics.',
+    kpis: { revenue: 'Sales revenue', cost: 'Stock cost', margin: 'Gross margin', customers: 'Active branches' },
+    chartTitle: 'Sales and stock cost',
+    metersTitle: 'Pharmacy counters',
+    metersLink: 'All counters',
+    topTitle: 'Top branches',
+    topLink: 'All branches',
+    error: 'We could not load pharmacy metrics.',
     retry: 'Try again',
   },
   customers: {
-    title: 'Customers',
-    search: 'Search customers',
+    title: 'Branches',
+    search: 'Search branches',
     filters: [
       { value: 'all', label: 'All' },
       { value: 'active', label: 'Active' },
-      { value: 'trial', label: 'Trial' },
-      { value: 'past_due', label: 'Past due' },
+      { value: 'trial', label: 'Onboarding' },
+      { value: 'past_due', label: 'Restock due' },
     ],
-    columns: { name: 'Customer', plan: 'Plan', status: 'Status', usage: 'Tokens', mrr: 'MRR', margin: 'Margin' },
-    empty: 'No customers match',
+    columns: { name: 'Branch', plan: 'Setup', status: 'Status', usage: 'Items sold', mrr: 'Sales', margin: 'Margin' },
+    empty: 'No branches match',
     emptyBody: 'Try a different name or clear the status filter.',
     clear: 'Clear filters',
-    grant: 'Grant credits',
-    grantLabel: 'Credits to grant (GHS)',
-    grantDone: (amt: string, name: string) => `${amt} in credits granted to ${name}.`,
-    detail: { mrr: 'MRR', cost: 'Cost to serve', margin: 'Gross margin', credits: 'Credit balance', since: 'Customer since', invoices: 'Recent invoices', usage: 'Usage this cycle' },
+    grant: 'Record petty cash / credit',
+    grantLabel: 'Amount to add (GHS)',
+    grantDone: (amt: string, name: string) => `${amt} added to ${name}.`,
+    detail: { mrr: 'Monthly sales', cost: 'Stock cost', margin: 'Gross margin', credits: 'Store credit', since: 'Branch since', invoices: 'Recent supplier invoices', usage: 'Items sold this month' },
   },
   meters: {
-    title: 'Meters',
-    lead: 'A meter turns raw events into a billable quantity.',
-    create: 'New meter',
-    createTitle: 'Create a meter',
-    createDesc: 'Events with this name start counting the moment the meter exists.',
-    fields: { event: 'Event name', name: 'Display name', aggregation: 'Aggregation', unitPrice: 'Price per unit (GHS)', unit: 'Unit' },
-    eventHint: 'Lowercase, dot-separated, e.g. audio.minutes',
-    submit: 'Create meter',
-    created: (e: string) => `Meter ${e} created.`,
-    test: 'Send test event',
-    tested: (e: string) => `Test event accepted by ${e}.`,
+    title: 'Stock counters',
+    lead: 'Track prescriptions, OTC packs, expiring batches and supplier orders across your pharmacy.',
+    create: 'New counter',
+    createTitle: 'Create a stock counter',
+    createDesc: 'Events with this name start counting right away for your pharmacy.',
+    fields: { event: 'Counter key', name: 'Display name', aggregation: 'Aggregation', unitPrice: 'Avg. unit value (GHS)', unit: 'Unit' },
+    eventHint: 'Lowercase, dot-separated, e.g. stock.dispensed',
+    submit: 'Create counter',
+    created: (e: string) => `Counter ${e} created.`,
+    test: 'Log sample entry',
+    tested: (e: string) => `Sample entry logged to ${e}.`,
     remove: 'Delete',
-    removeTitle: 'Delete this meter?',
-    removeBody: (e: string) => `Events named ${e} will stop counting. Past invoices are unaffected.`,
-    removeConfirm: 'Delete meter',
+    removeTitle: 'Delete this counter?',
+    removeBody: (e: string) => `Entries logged under ${e} will stop counting. Past sales are unaffected.`,
+    removeConfirm: 'Delete counter',
     cancel: 'Cancel',
     alert: 'Alert at',
     reset: 'Reset demo data',
-    empty: 'No meters yet',
-    emptyBody: 'Create a meter to start counting events.',
+    empty: 'No counters yet',
+    emptyBody: 'Create a stock counter to track pharmacy activity.',
   },
 }
 

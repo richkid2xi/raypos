@@ -1,7 +1,7 @@
 /*
-  Deterministic demo metrics: daily revenue and inference cost for the last
+  Deterministic demo metrics: daily sales revenue and stock cost for the last
   N days, shared by the Worker's /api/metrics and the hero card. Replace with
-  queries against your own events.
+  queries against your own pharmacy sales data.
 */
 
 export type Point = { date: string; revenue: number; cost: number }
