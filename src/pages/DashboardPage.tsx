@@ -632,7 +632,7 @@ export function DashboardPage() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-[1920px] items-center justify-between gap-4 px-5 sm:px-6 lg:px-[clamp(28px,3.2vw,60px)]">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/" aria-label="RayPos home" className="-m-2 rounded-control-sm p-2">
               <Logo />
@@ -654,11 +654,11 @@ export function DashboardPage() {
             <Avatar name="Ama Mensah" size="sm" />
           </div>
         </div>
-        <div className="mx-auto max-w-[1440px] px-3 pb-2 sm:px-6">
+        <div className="mx-auto max-w-[1920px] px-3 pb-2 sm:px-4 lg:px-[clamp(20px,2.7vw,52px)]">
           <TabLinks items={d.tabs} label="Dashboard" />
         </div>
       </header>
-      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8">{view}</div>
+      <div className="mx-auto max-w-[1920px] px-5 py-8 sm:px-6 lg:px-[clamp(28px,3.2vw,60px)]">{view}</div>
     </div>
   )
 }
