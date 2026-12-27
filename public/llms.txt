@@ -1,0 +1,26 @@
+# RayPos
+
+> RayPos is a pharmacy inventory management and point of sale (POS) system built in Ghana for Ghanaian pharmacies, clinics and chemist shops. It tracks batches and expiry dates, accepts cash, card and mobile money (MTN MoMo, Telecel Cash, AT Money), keeps selling offline and prices every plan in Ghana Cedis (GHS).
+
+RayPos is designed and developed in Ghana by Richard Elikem Amenorpe (https://elidex.vercel.app). Contact: hello@raypos.com.gh. Website: https://raypos.com.gh.
+
+## Key facts
+
+- Product: pharmacy inventory management and point of sale software, web based, works on Windows, macOS and Android browsers.
+- Country: Ghana. Currency: Ghana Cedi (GHS). Language: English.
+- Core features: fast counter checkout, batch and expiry tracking with FEFO batch picking, 90-day expiry radar, live stock counts, smart reordering with draft purchase orders, sales and margin reports, offline sales that sync back, stock transfers between branches.
+- Payments at the till: cash, card and mobile money (MTN MoMo, Telecel Cash, AT Money), including split payments.
+- Pricing: Counter GH₵199/month (1 branch, 1 till); Pharmacy GH₵599/month (up to 5 branches, extra branch GH₵129/month); Chain is custom priced. Flat monthly fee, no per-sale charge. 14-day free trial, no card needed. Yearly billing saves 20%.
+- Onboarding: import products from Excel or CSV; free migration of the first 2,000 products on Pharmacy and Chain plans.
+
+## Pages
+
+- [Home](https://raypos.com.gh/): product overview, features, how it works and pricing summary.
+- [Pricing](https://raypos.com.gh/pricing): plans in Ghana Cedis, branch cost calculator, plan comparison and FAQ.
+- [Blog](https://raypos.com.gh/blog): RayPos vs other pharmacy POS systems in Ghana, spreadsheet vs POS, and how to choose a pharmacy POS.
+  - [RayPos vs other pharmacy POS software in Ghana](https://raypos.com.gh/blog/raypos-vs-other-pharmacy-pos-software-in-ghana)
+  - [Spreadsheet or pharmacy POS](https://raypos.com.gh/blog/pharmacy-spreadsheet-vs-raypos)
+  - [How to choose a pharmacy POS in Ghana](https://raypos.com.gh/blog/how-to-choose-a-pharmacy-pos-in-ghana)
+- [Setup guide and stock API](https://raypos.com.gh/docs): product import, deliveries, opening the till and API examples.
+- [Changelog](https://raypos.com.gh/changelog): recent RayPos releases.
+- [Terms of Service](https://raypos.com.gh/terms) and [Privacy Policy](https://raypos.com.gh/privacy): governed by the laws of Ghana, including the Data Protection Act, 2012 (Act 843).

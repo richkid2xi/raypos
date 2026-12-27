@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GH" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f4f0" media="(prefers-color-scheme: light)" />
+
+    <title>RayPos: Pharmacy Inventory &amp; POS System in Ghana</title>
+    <meta
+      name="description"
+      content="RayPos is a pharmacy inventory management and point of sale system built in Ghana. Track batches and expiry dates, accept cash, card and mobile money, and reorder in time. Priced in Ghana Cedis."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="Richard Elikem Amenorpe" />
+    <meta
+      name="keywords"
+      content="pharmacy POS Ghana, pharmacy software Ghana, pharmacy inventory management Ghana, point of sale system Ghana, pharmacy management system, drug expiry tracking, batch tracking pharmacy, mobile money POS, Ghana Cedi POS, RayPos"
+    />
+    <link rel="canonical" href="https://raypos.com.gh/" />
+
+    <!-- Open Graph and social cards -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RayPos" />
+    <meta property="og:locale" content="en_GH" />
+    <meta property="og:title" content="RayPos: Pharmacy Inventory &amp; POS System in Ghana" />
+    <meta
+      property="og:description"
+      content="Pharmacy inventory and point of sale in one calm system. Batch and expiry tracking, mobile money, offline sales and Ghana Cedi pricing, built in Ghana."
+    />
+    <meta property="og:url" content="https://raypos.com.gh/" />
+    <meta property="og:image" content="https://raypos.com.gh/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="RayPos: pharmacy inventory and POS system built in Ghana" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="RayPos: Pharmacy Inventory &amp; POS System in Ghana" />
+    <meta
+      name="twitter:description"
+      content="Pharmacy inventory and point of sale in one calm system. Built in Ghana, priced in Ghana Cedis."
+    />
+    <meta name="twitter:image" content="https://raypos.com.gh/og-image.png" />
+    <meta name="twitter:image:alt" content="RayPos: pharmacy inventory and POS system built in Ghana" />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Organization and site identity for search and AI answers -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://raypos.com.gh/#organization",
+            "name": "RayPos",
+            "url": "https://raypos.com.gh/",
+            "logo": "https://raypos.com.gh/apple-touch-icon.png",
+            "email": "hello@raypos.com.gh",
+            "description": "RayPos builds pharmacy inventory and point of sale software in Ghana.",
+            "areaServed": { "@type": "Country", "name": "Ghana" },
+            "founder": {
+              "@type": "Person",
+              "name": "Richard Elikem Amenorpe",
+              "url": "https://elidex.vercel.app",
+              "jobTitle": "Software Developer"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://raypos.com.gh/#website",
+            "url": "https://raypos.com.gh/",
+            "name": "RayPos",
+            "inLanguage": "en-GH",
+            "publisher": { "@id": "https://raypos.com.gh/#organization" }
+          }
+        ]
+      }
+    </script>
+
+    <script>
+      // Set the theme before first paint so the page never flashes.
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('raypos:theme')
+          var t = raw === null ? null : JSON.parse(raw)
+          if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+          document.documentElement.dataset.theme = t
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
