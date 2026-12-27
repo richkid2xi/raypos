@@ -56,3 +56,7 @@ dist/
 *.temp
 .cache/
 *.bak
+
+# Local frontend artifacts (when switching to/from landing-page branch)
+node_modules/
+.wrangler/
