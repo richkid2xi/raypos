@@ -759,10 +759,10 @@ export const blog = {
   back: 'All articles',
   writtenBy: 'Written by',
   cta: {
-    badge: '14-day free trial',
+    badge: 'Free to use',
     title: 'See RayPos at your own counter.',
-    body: 'Try every feature free for 14 days. No card needed, and your stock list imports in minutes.',
-    primary: 'Start free trial',
+    body: 'RayPos is free to use with every feature unlocked. No card needed, and your stock list imports in minutes.',
+    primary: 'Get started free',
     secondary: 'Read the setup guide',
   },
   notFound: {
@@ -810,7 +810,7 @@ export const blog = {
         {
           heading: 'Pricing in Ghana Cedis, with no surprises',
           body: [
-            'Many systems quote in US dollars, charge per till, or sell batch tracking as an extra module. RayPos is one flat monthly fee in Ghana Cedis: GH₵199 for a single counter and GH₵599 for up to five branches, with every feature included.',
+            'Many systems quote in US dollars, charge per till, or sell batch tracking as an extra module. RayPos is currently free to use with every feature included.',
             'There is no per-sale charge. Scanned barcodes, printed receipts and the branches in your plan do not cost extra.',
           ],
         },
@@ -826,7 +826,7 @@ export const blog = {
             'If you run a pharmacy in Ghana, RayPos gives you pharmacy-grade stock control without enterprise pricing or a long setup. You import your product list, scan your first delivery and start selling the same afternoon.',
             'And because RayPos is made in Ghana, support speaks your language, understands mobile money and knows how local suppliers deliver.',
           ],
-          points: ['Free 14-day trial with every feature unlocked', 'Free data import on Pharmacy and Chain plans', 'Local support by chat and email', 'Flat GHS pricing with no per-sale fees'],
+          points: ['Free to use with every feature unlocked', 'Free data import from Excel or CSV', 'Local support by chat and email', 'No per-sale fees or card required'],
         },
       ],
     },
@@ -855,7 +855,7 @@ export const blog = {
         {
           heading: 'The money case in Ghana Cedis',
           body: [
-            'One wasted vial of insulin or a crate of expired antibiotics can cost more than a month of RayPos. At GH₵199 a month for a single counter, the system pays for itself if it saves one or two wasted batches a month.',
+            'One wasted vial of insulin or a crate of expired antibiotics costs real money. Because RayPos is free to use right now, saving even one or two batches a month is pure upside for your pharmacy.',
             'Add the hours saved on manual counts and end-of-day totals, and the spreadsheet stops looking free.',
           ],
         },
@@ -907,7 +907,7 @@ export const blog = {
         },
         {
           heading: 'The short answer',
-          body: ['RayPos earns a yes on all nine points. It is built in Ghana for Ghanaian pharmacies, priced in Ghana Cedis, and free to try for 14 days.'],
+          body: ['RayPos earns a yes on all nine points. It is built in Ghana for Ghanaian pharmacies, displays amounts in Ghana Cedis, and is currently free to use.'],
         },
       ],
     },
@@ -948,9 +948,9 @@ export const legal = {
         ],
       },
       {
-        heading: '3. Free trial',
+        heading: '3. Free access',
         body: [
-          'New pharmacies can try every feature free for 14 days. No card is needed. At the end of the trial you can pick a plan or stop using RayPos. We may limit the trial to one per pharmacy.',
+          'RayPos is currently free to use with every feature unlocked and no card required. If pricing ever changes in the future, we will give pharmacies advance notice before any charge applies.',
         ],
       },
       {
@@ -962,7 +962,7 @@ export const legal = {
         points: [
           'Prices may change. We will tell you at least 30 days before a change affects your plan.',
           'Fees already paid are not refundable, except where Ghanaian law says otherwise.',
-          'We may suspend an account that is more than 14 days late on payment, after we try to contact you.',
+          'We may suspend an account that breaches these terms or poses a security risk, after we try to contact you.',
         ],
       },
       {
@@ -1041,7 +1041,7 @@ export const legal = {
         body: ['Under the Data Protection Act, 2012 (Act 843) we process personal data for these reasons:'],
         points: [
           'To provide and secure RayPos, and to keep your records available to you.',
-          'To bill you and send service messages such as trial reminders and security alerts.',
+          'To run your account and send important service messages such as security alerts and product updates.',
           'To answer support requests.',
           'To improve the product using combined, non-identifying usage figures.',
           'To meet Ghanaian tax and accounting duties.',
