@@ -6,12 +6,12 @@ import { useCallback, useEffect, useState } from 'react'
   private window the app simply forgets on reload.
 */
 export const KEYS = {
-  meters: 'meterly:meters',
-  credits: 'meterly:credits',
-  usage: 'meterly:usage-delta',
-  billing: 'meterly:billing-period',
-  lang: 'meterly:docs-lang',
-  range: 'meterly:dashboard-range',
+  meters: 'raypos:meters',
+  credits: 'raypos:credits',
+  usage: 'raypos:usage-delta',
+  billing: 'raypos:billing-period',
+  lang: 'raypos:docs-lang',
+  range: 'raypos:dashboard-range',
   theme: 'raypos:theme',
 } as const
 
@@ -32,7 +32,7 @@ export function write(key: string, value: unknown) {
   }
 }
 
-const EVENT = 'meterly:store'
+const EVENT = 'raypos:store'
 
 /** useState that persists to localStorage and syncs across components and tabs. */
 export function useStored<T>(key: string, initial: T) {

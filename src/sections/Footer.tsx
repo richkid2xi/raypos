@@ -1,5 +1,5 @@
 import { Container } from '../components/Container'
-import { Logo } from '../components/Logo'
+import { Logo, renderBrand } from '../components/Logo'
 import { brand, footer } from '../content'
 import { Link } from '../lib/router'
 
@@ -30,7 +30,7 @@ export function Footer() {
           ))}
         </div>
         <div className="mt-14 flex flex-col gap-2 text-[13px] text-faint sm:flex-row sm:items-center sm:justify-between">
-          <p>{footer.legal}</p>
+          <p>{renderBrand(footer.legal)}</p>
           <p>
             Designed and developed by{' '}
             <a

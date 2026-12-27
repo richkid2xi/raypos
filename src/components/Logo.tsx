@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { cx } from '../lib/cx'
 
 /**
@@ -14,11 +16,31 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
+/** Wordmark with the logo green "P" that adapts to dark and light themes via `text-accent`. */
+export function BrandName() {
+  return (
+    <>
+      Ray<span className="text-accent">P</span>os
+    </>
+  )
+}
+
+/** Highlights every `RayPos` occurrence inside a plain string with the green "P". */
+export function renderBrand(text: string): ReactNode {
+  if (!text.includes('RayPos')) return text
+  const parts = text.split('RayPos')
+  return parts.flatMap((part, i) => (i < parts.length - 1 ? [part, <BrandName key={i} />] : [part]))
+}
+
 export function Logo({ className, wordmark = false, small = false }: { className?: string; wordmark?: boolean; small?: boolean }) {
   return (
     <span className={cx('inline-flex items-center gap-2 text-ink', className)}>
       <LogoMark className={small ? 'size-[20px]' : undefined} />
-      {wordmark && <span className={cx('font-medium tracking-[-0.02em]', small ? 'text-[15px]' : 'text-[18px]')}>RayPos</span>}
+      {wordmark && (
+        <span className={cx('font-medium tracking-[-0.02em]', small ? 'text-[15px]' : 'text-[18px]')}>
+          <BrandName />
+        </span>
+      )}
     </span>
   )
 }

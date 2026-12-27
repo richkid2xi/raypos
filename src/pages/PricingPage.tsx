@@ -7,11 +7,11 @@ import { Badge } from '../components/Badge'
 import { Button, ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { Input } from '../components/Field'
+import { renderBrand } from '../components/Logo'
 import { Notice } from '../components/Notice'
 import { Panel } from '../components/Panel'
 import { Reveal } from '../components/Reveal'
 import { SectionHeading } from '../components/SectionHeading'
-import { Segmented } from '../components/Segmented'
 import { Slider } from '../components/Slider'
 import { pricing } from '../content'
 import type { Plan } from '../content'
@@ -19,18 +19,15 @@ import { api } from '../lib/api'
 import type { FieldErrors } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useSeo } from '../lib/seo'
-import { KEYS, useStored } from '../lib/store'
 import { money, money0 } from '../shared/format'
 import { validateEmail } from '../shared/validate'
 
-type Period = 'monthly' | 'yearly'
-
 /** Monthly cost of a plan for N branches, or null when the plan does not fit or is custom-priced. */
-function planCost(plan: Plan, branches: number, period: Period) {
+function planCost(plan: Plan, branches: number) {
   if (plan.monthly === null) return null
   if (plan.id === 'counter' && branches > 1) return null
-  const base = period === 'yearly' ? plan.monthly * 0.8 : plan.monthly
-  const extra = plan.id === 'pharmacy' ? Math.max(0, branches - pricing.calculator.includedPharmacyBranches) * pricing.calculator.extraBranch : 0
+  const base = plan.monthly
+  const extra = plan.id === 'pharmacy' && plan.monthly > 0 ? Math.max(0, branches - pricing.calculator.includedPharmacyBranches) * pricing.calculator.extraBranch : 0
   return { base, extra, total: base + extra }
 }
 
@@ -65,9 +62,9 @@ function StartupForm() {
 
 export function PricingPage() {
   useSeo({
-    title: 'Pricing in Ghana Cedis',
+    title: 'Free Pricing',
     description:
-      'Simple RayPos pricing in Ghana Cedis. GH₵199 a month for one pharmacy counter, GH₵599 for up to five branches. Flat monthly fee, no per-sale charges and a 14-day free trial.',
+      'RayPos is completely free for pharmacies in Ghana. No monthly fee, no per-sale charges and no card required.',
     path: '/pricing',
     jsonLd: {
       '@context': 'https://schema.org',
@@ -75,9 +72,8 @@ export function PricingPage() {
       mainEntity: pricing.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
     },
   })
-  const [period, setPeriod] = useStored<Period>(KEYS.billing, 'monthly')
   const [branches, setBranches] = useState(3)
-  const costs: { plan: Plan; cost: { base: number; extra: number; total: number } | null }[] = pricing.plans.map((p) => ({ plan: p as Plan, cost: planCost(p, branches, period) }))
+  const costs: { plan: Plan; cost: { base: number; extra: number; total: number } | null }[] = pricing.plans.map((p) => ({ plan: p as Plan, cost: planCost(p, branches) }))
   const priced = costs.flatMap((c) => (c.cost ? [{ plan: c.plan, cost: c.cost }] : []))
   const best = priced.reduce((a, b) => (b.cost.total < a.cost.total ? b : a))
 
@@ -86,22 +82,13 @@ export function PricingPage() {
       <section className="pb-16 pt-6 sm:pt-8">
         <Container>
           <SectionHeading as="h1" size="lg" title={pricing.title} lead={pricing.lead} className="max-w-[860px]" />
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            <Segmented
-              label="Billing period"
-              value={period}
-              onChange={setPeriod}
-              options={[
-                { value: 'monthly', label: pricing.billing.monthly },
-                { value: 'yearly', label: pricing.billing.yearly },
-              ]}
-            />
-            <Badge tone="outline">{pricing.billing.save}</Badge>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Badge tone="success">{pricing.billing.save}</Badge>
           </div>
 
           <div className="mt-8 grid gap-1.5 lg:grid-cols-3">
             {pricing.plans.map((p, i) => {
-              const price = p.monthly === null ? null : period === 'yearly' ? Math.round(p.monthly * 0.8) : p.monthly
+              const price = p.monthly
               return (
                 <Reveal key={p.id} delay={i * 0.05}>
                   <article className={cx('flex h-full flex-col rounded-card-sm p-7 sm:p-8', p.featured ? 'bg-panel-3 ring-1 ring-ink/[0.1]' : 'bg-panel-2 ring-1 ring-ink/[0.04]')}>
@@ -111,8 +98,8 @@ export function PricingPage() {
                     </div>
                     <p className="mt-1 text-[15px] text-muted">{p.blurb}</p>
                     <p className="tabular mt-8 text-[44px] leading-none tracking-[-0.03em]">
-                      {price === null ? pricing.custom : money0(price)}
-                      {price !== null && <span className="text-[16px] text-muted">{pricing.perMonth}</span>}
+                      {price === null ? pricing.custom : price === 0 ? 'Free' : money0(price)}
+                      {price !== null && <span className="text-[16px] text-muted">{price === 0 ? ' forever' : pricing.perMonth}</span>}
                     </p>
                     <p className="mt-2 text-[14px] text-muted">{pricing.branchNote(p.branches)}</p>
                     <ButtonLink href={p.href} variant={p.featured ? 'primary' : 'secondary'} block className="mt-8">
@@ -155,7 +142,7 @@ export function PricingPage() {
                 />
               </div>
               <p className="mt-6 text-[14px] leading-6 text-muted">
-                {best.plan.id === 'pharmacy' && branches > pricing.calculator.includedPharmacyBranches
+                {best.plan.id === 'pharmacy' && pricing.calculator.extraBranch > 0 && branches > pricing.calculator.includedPharmacyBranches
                   ? `${pricing.calculator.extraBranchNote}: ${money0(pricing.calculator.extraBranch)} ${pricing.perMonth} each.`
                   : pricing.calculator.customNote}
               </p>
@@ -163,10 +150,10 @@ export function PricingPage() {
             <div className="rounded-card-sm bg-panel-2 p-6 sm:p-8">
               <p className="text-[14px] text-muted">{pricing.calculator.best}</p>
               <p className="mt-1 text-[20px]">{best.plan.name}</p>
-              <p className="mt-6 text-[14px] text-muted">{pricing.calculator.result}</p>
+              <p className="mt-6 text-[14px] text-muted">{renderBrand(pricing.calculator.result)}</p>
               <p className="tabular mt-1 text-[44px] leading-none tracking-[-0.03em]" aria-live="polite">
-                {money(best.cost.total)}
-                <span className="text-[16px] text-muted">{pricing.perMonth}</span>
+                {best.cost.total === 0 ? 'Free' : money(best.cost.total)}
+                <span className="text-[16px] text-muted">{best.cost.total === 0 ? ' forever' : pricing.perMonth}</span>
               </p>
               <dl className="mt-6 space-y-2 border-t border-line pt-5 text-[14px]">
                 {[
@@ -183,7 +170,7 @@ export function PricingPage() {
                 {costs.map((c) => (
                   <div key={c.plan.id} className={cx('rounded-control-sm px-3 py-2.5 text-[13px]', c.plan.id === best.plan.id ? 'bg-panel-3 text-ink ring-1 ring-ink/[0.06]' : 'text-muted')}>
                     <div>{c.plan.name}</div>
-                    <div className="tabular mt-0.5">{c.cost === null ? pricing.custom : money0(c.cost.total)}</div>
+                    <div className="tabular mt-0.5">{c.cost === null ? pricing.custom : c.cost.total === 0 ? 'Free' : money0(c.cost.total)}</div>
                   </div>
                 ))}
               </div>

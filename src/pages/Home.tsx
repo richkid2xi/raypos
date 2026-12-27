@@ -9,7 +9,7 @@ import { Stats } from '../sections/Stats'
 import { Workflow } from '../sections/Workflow'
 
 const homeDescription =
-  'RayPos is a pharmacy inventory and POS system built in Ghana. Track batches and expiry dates, take cash, card or mobile money, and reorder in time. Priced in Ghana Cedis.'
+  'RayPos is a free pharmacy inventory and POS system built in Ghana. Track batches and expiry dates, take cash, card or mobile money, and reorder in time.'
 
 export function Home() {
   useSeo({
@@ -42,11 +42,9 @@ export function Home() {
           url: brand.url,
           areaServed: { '@type': 'Country', name: 'Ghana' },
           offers: {
-            '@type': 'AggregateOffer',
+            '@type': 'Offer',
             priceCurrency: 'GHS',
-            lowPrice: '199',
-            highPrice: '599',
-            offerCount: '3',
+            price: '0',
             url: `${brand.url}/pricing`,
           },
         },

@@ -27,8 +27,8 @@ export function PlansTeaser() {
                 <h3 className="text-[18px] text-ink">{p.name}</h3>
                 <p className="mt-1 text-[14px] text-muted">{p.blurb}</p>
                 <p className="tabular mt-6 text-[34px] tracking-[-0.03em]">
-                  {p.monthly === null ? pricing.custom : money0(p.monthly)}
-                  {p.monthly !== null && <span className="text-[15px] text-muted">{pricing.perMonth}</span>}
+                  {p.monthly === null ? pricing.custom : p.monthly === 0 ? 'Free' : money0(p.monthly)}
+                  {p.monthly !== null && <span className="text-[15px] text-muted">{p.monthly === 0 ? ' forever' : pricing.perMonth}</span>}
                 </p>
                 <p className="text-[14px] text-muted">{pricing.branchNote(p.branches)}</p>
                 <ul className="mt-6 space-y-2.5">

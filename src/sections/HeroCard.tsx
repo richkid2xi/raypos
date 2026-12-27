@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Banknote } from 'lucide-react'
 
 import { ChartLegend, LineChart } from '../components/LineChart'
-import { LogoMark } from '../components/Logo'
+import { BrandName, LogoMark } from '../components/Logo'
 import { heroCard as c } from '../content'
 import type { HeroFeature } from '../content'
 import { cx } from '../lib/cx'
@@ -80,7 +80,9 @@ export function HeroCard({ feature }: { feature: HeroFeature | null }) {
       <div className="flex h-[clamp(40px,4.3cqw,44px)] items-center justify-between gap-2 px-[clamp(18px,3.1cqw,32px)] pt-1 text-[15px]">
         <span className="inline-flex shrink-0 items-center gap-2 text-ink">
           <LogoMark className="size-[18px]" />
-          <span className="font-medium">RayPos</span>
+          <span className="font-medium">
+            <BrandName />
+          </span>
         </span>
         <span className="hidden min-w-0 truncate text-right text-[13px] text-muted sm:block">
           <AnimatePresence mode="wait" initial={false}>

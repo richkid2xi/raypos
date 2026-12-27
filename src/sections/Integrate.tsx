@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { ButtonLink } from '../components/Button'
 import { CodeBlock } from '../components/CodeBlock'
 import { Container } from '../components/Container'
+import { renderBrand } from '../components/Logo'
 import { Reveal } from '../components/Reveal'
 import { SectionHeading } from '../components/SectionHeading'
 import { integrate } from '../content'
@@ -21,7 +22,7 @@ export function Integrate() {
                 <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent-bg text-accent">
                   <Check className="size-3" aria-hidden />
                 </span>
-                {s}
+                {renderBrand(s)}
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 
 import { Container } from '../components/Container'
+import { renderBrand } from '../components/Logo'
 import { hero, images } from '../content'
 import type { HeroFeature } from '../content'
 import { cx } from '../lib/cx'
@@ -28,7 +29,7 @@ export function Hero() {
           transition={{ duration: 0.8, ease }}
           className="max-w-[820px] text-[32px] font-normal leading-[1.22] tracking-[-0.025em] sm:text-[clamp(34px,2.5625vw,41px)]"
         >
-          <span className="block text-ink">{hero.title}</span>
+          <span className="block text-ink">{renderBrand(hero.title)}</span>
           <span className="block text-muted">{hero.subtitle}</span>
         </motion.h1>
 

@@ -1,76 +1,55 @@
-# Usage billing
+# RayPos Landing Page
 
-A near-black, monochrome marketing site and demo app for a usage-based
-billing product for AI companies ("Meterly"). The landing page opens on a
-two-tone headline and a live product card set in grainy satin photography:
-token counters tick as events stream in, the chart reads any day on hover or
-with the arrow keys, and picking a feature from the list beside it spotlights
-the part of the card that feature drives. Below sit features, numbers, an
-integration snippet, plans and a call to action. Around it: a working
-dashboard (revenue, usage meters, customers), pricing with a bill estimator,
-a docs quickstart with a live API console, a changelog, a 404 and a live
-[style guide](/styleguide).
+Marketing site and interactive product preview for **RayPos** — pharmacy inventory and POS, built in Ghana for community pharmacies, clinics, and chemist shops.
 
-## Pages (`src/pages`, routed in `src/App.tsx`)
+> **Branch note:** This `landing-page` branch is a standalone React/Vite site and has its own git history separate from `main` (the Python/Django backend). **Do not merge or open a pull request from `landing-page` into `main`.**
+
+## Stack
+
+- React 19, TypeScript, Vite 8, Tailwind CSS 4, Motion, Lucide Icons
+- Hono + Cloudflare Vite plugin (`src/worker/index.ts`) for local/edge demo `/api/*` endpoints
+
+## Pages (`src/pages/`, routed in `src/App.tsx`)
 
 | Path | What it is |
-|---|---|
+| --- | --- |
 | `/` | Landing page (`Home.tsx` stacks `src/sections/*`) |
-| `/dashboard` | Overview: revenue, cost and margin from `/api/metrics` (30/90 days, saved), chart, usage meters against alert thresholds, top customers |
-| `/dashboard/customers` | Search, status filter, sortable table; `?c=<id>` opens a customer drawer with invoices and a grant-credits form (saved) |
-| `/dashboard/meters` | Meter cards; create (validated by the Worker), send a test event, delete with confirm, reset demo data. Saved in localStorage |
-| `/pricing` | Plans with monthly/yearly (saved), bill estimator (`#calculator`), comparison (`#compare`), startup program form (`#startups`), FAQ (`#faq`) |
-| `/docs` | Quickstart: five steps with TypeScript/Python/cURL code (choice saved), scroll-spy, and a console (`#try`) that posts to `/api/events` |
-| `/changelog` | Releases with tag filter, older releases on demand, email subscribe |
-| `/styleguide` | Tokens and every component in every state |
-| anything else | 404 |
+| `/pricing` | Plans, billing period toggle, calculator, comparison, startup program form, FAQ |
+| `/blog`, `/blog/:slug` | Blog index and article pages |
+| `/changelog` | Product releases and email subscribe form |
+| `/docs` | Quickstart guide and interactive API console |
+| `/dashboard`, `/dashboard/customers`, `/dashboard/meters` | Interactive demo dashboard |
+| `/terms`, `/privacy` | Legal pages |
+| `/styleguide` | Design tokens and UI component showcase |
+| anything else | 404 page |
 
-The nav's "Sign in" opens a one-time-link dialog (posts to `/api/signin`);
-nothing signs anyone in. "Get started" goes to the docs.
+## Demo Worker API (`src/worker/index.ts`)
 
-## Worker routes (`src/worker/index.ts`)
+These routes validate input using `src/shared/validate.ts` and return mock responses (nothing is persisted server-side). Replace them with the Django backend API when wiring up production.
 
-All validate with the same rules as the forms (`src/shared/validate.ts`) and
-store nothing; wire them to your metering backend and email provider.
+| Route | Purpose |
+| --- | --- |
+| `GET /api/health` | Health check (`{ ok: true }`) |
+| `GET /api/metrics?range=30\|90` | Deterministic demo metrics from `src/shared/series.ts` |
+| `POST /api/events` | Validates and echoes a demo event (`202`) |
+| `POST /api/meters` | Validates and echoes a demo meter (`201`) |
+| `POST /api/subscribe`, `POST /api/signin` | Validates email and returns `{ ok: true }` (`201`) |
 
-| Route | Good input | Bad input |
-|---|---|---|
-| `GET /api/health` | 200 `{ ok: true }` | |
-| `GET /api/metrics?range=30\|90` | 200 daily points and totals | 400 |
-| `POST /api/events` `{ event, customer, value }` | 202 accepted event | 400 bad JSON, 422 field errors |
-| `POST /api/meters` | 201 meter | 400, 422 (also when the event already has a meter) |
-| `POST /api/subscribe`, `POST /api/signin` `{ email }` | 201 | 400, 422 |
-| any other `/api/*` | | 404 JSON |
+## Run locally
 
-Demo metrics come from `src/shared/series.ts` (deterministic); replace
-`series()` with queries over your own events.
-
-## Run it
-
-```sh
-bun install
-bun run dev        # http://localhost:5352 (Vite + the Worker in workerd)
-bun run typecheck
-bun run build      # dist/client (assets) + dist/usage_billing/index.js (Worker)
+```powershell
+npm install
+npm run typecheck
+npm run build      # dist/client (assets) + dist/raypos_landing/index.js (Worker)
+npm run dev        # http://localhost:5352 (Vite + Worker)
 ```
 
-## Edit it
+## Key files
 
-- `src/content.ts` holds every string, plan, customer, meter, docs step and
-  changelog entry. Start there.
-- **Photography**: every image goes through the `images` map in
-  `src/content.ts` (files in `public/images/`, generated placeholders). Swap
-  in your own photos there.
-- `src/styles.css` holds the tokens (`@theme`): colours, radii, shadows,
-  motion. The palette is greys only; `muted` (#8f8f8f) is the grey second
-  line of every heading and `faint` (#7a7a7a) the smallest label grey, both
-  AA on the page background.
-- `src/components/` is the design system (Button, Input/Select/SearchInput,
-  Segmented, TabLinks, Badge, Panel, Stat, LineChart, MeterBar, CodeBlock,
-  Dialog, Accordion, Notice, Toast, EmptyState, Skeleton, Slider and more),
-  all shown on `/styleguide`.
-- localStorage keys are listed in `src/lib/store.ts`.
-- Fonts: Geist and Geist Mono from Google Fonts (`index.html`).
-- The logo lives in `src/components/Logo.tsx` and `public/raypos-mark-*.png`.
-  There are two variants: mint for dark pages and deep green for light pages.
-  Favicons and `public/og-image.png` use the same mark.
+- `src/content.ts` — copy, brand details, navigation, plans, changelog, and image paths
+- `src/styles.css` — theme tokens, colors, spacing, and motion
+- `src/lib/store.ts` — `localStorage` keys (`raypos:*`)
+- `src/components/` — reusable UI components (previewed at `/styleguide`)
+- `public/` — favicons, brand marks, `images/`, `robots.txt`, `sitemap.xml`, `site.webmanifest`, `llms.txt`
+- `scripts/postbuild.mjs` — strips hidden files and source maps from `dist/` after build
+- `wrangler.jsonc` & `deploy.json` — Cloudflare Worker config (kept because `/api/*` routes in `src/worker/index.ts` power the interactive demo forms and dashboard)

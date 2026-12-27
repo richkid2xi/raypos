@@ -35,7 +35,7 @@ export const nav = [
   { label: 'Changelog', href: '/changelog' },
 ]
 
-export const navCta = { signIn: 'Sign in', start: 'Start free trial', startHref: '/pricing' }
+export const navCta = { signIn: 'Sign in', start: 'Get started free', startHref: '/docs' }
 
 export const signIn = {
   title: 'Sign in to RayPos',
@@ -184,8 +184,8 @@ export const stats = [
 
 export const cta = {
   title: 'Run your pharmacy, not a spreadsheet.',
-  body: 'Try every feature free for 14 days. No card needed, and your stock list imports in minutes.',
-  primary: 'Start free trial',
+  body: 'RayPos is completely free to use. No card needed, no per-sale fees, and your stock list imports in minutes.',
+  primary: 'Get started free',
   secondary: 'Open the demo dashboard',
 }
 
@@ -242,17 +242,17 @@ export type Plan = {
 }
 
 export const pricing = {
-  title: 'Simple pricing for every counter.',
-  lead: 'One flat monthly price per pharmacy in Ghana Cedis. No per-sale fees and no surprise charges at month end.',
-  billing: { monthly: 'Monthly', yearly: 'Yearly', save: 'Save 20%' },
+  title: 'Free for every pharmacy counter.',
+  lead: 'RayPos is completely free to use — no monthly subscription, no per-sale fees and no surprise charges at month end.',
+  billing: { monthly: 'Monthly', yearly: 'Yearly', save: '100% Free' },
   plans: [
     {
       id: 'counter',
       name: 'Counter',
       blurb: 'For a single pharmacy just getting started.',
-      monthly: 199,
+      monthly: 0,
       branches: '1 branch · 1 till',
-      cta: 'Start free trial',
+      cta: 'Get started free',
       href: '/docs',
       features: ['Full point of sale', 'Batch and expiry tracking', 'Barcode scanning and receipts', 'Low-stock alerts', 'Email support'],
     },
@@ -260,9 +260,9 @@ export const pricing = {
       id: 'pharmacy',
       name: 'Pharmacy',
       blurb: 'For busy pharmacies that need it all.',
-      monthly: 599,
+      monthly: 0,
       branches: 'Up to 5 branches',
-      cta: 'Start free trial',
+      cta: 'Get started free',
       href: '/docs',
       featured: true,
       features: ['Everything in Counter', 'Unlimited tills and users', 'Automatic purchase orders', 'Expiry radar and stock reports', 'Stock transfers between branches', 'Priority chat support'],
@@ -271,7 +271,7 @@ export const pricing = {
       id: 'chain',
       name: 'Chain',
       blurb: 'For multi-branch chains and hospitals.',
-      monthly: null,
+      monthly: 0,
       branches: 'Unlimited branches',
       cta: 'Talk to us',
       href: 'mailto:hello@raypos.com.gh?subject=RayPos%20Chain%20plan',
@@ -281,26 +281,27 @@ export const pricing = {
   perMonth: '/mo',
   custom: 'Custom',
   branchNote: (branches: string) => branches,
-  popular: 'Most popular',
+  popular: 'Recommended',
   calculator: {
     title: 'Estimate your monthly cost',
-    lead: 'Pick how many branches you run. We show the best plan and what it costs each month.',
+    lead: 'Pick how many branches you run. RayPos is free for pharmacies of every size.',
     branchesLabel: 'Branches',
     branchesUnit: (n: number) => `${n} ${n === 1 ? 'branch' : 'branches'}`,
-    extraBranch: 129,
-    extraBranchNote: 'Each extra branch on Pharmacy',
+    extraBranch: 0,
+    extraBranchNote: 'Each extra branch',
     includedPharmacyBranches: 5,
     result: 'Your RayPos bill',
     breakdownBase: 'Plan fee',
     breakdownExtra: 'Extra branches',
     best: 'Best fit for your pharmacy',
-    customNote: 'Let us price your chain.',
-    quote: 'Request a quote',
+    customNote: 'No subscription fees, no per-sale charges — free to use.',
+    quote: 'Request onboarding',
   },
   compare: {
     title: 'Compare plans',
     hint: 'Swipe the table sideways to see every plan.',
     rows: [
+      { label: 'Price', values: ['Free', 'Free', 'Free'] },
       { label: 'Branches', values: ['1', 'Up to 5', 'Unlimited'] },
       { label: 'Tills', values: ['1', 'Unlimited', 'Unlimited'] },
       { label: 'Batch and expiry tracking', values: [true, true, true] },
@@ -313,13 +314,17 @@ export const pricing = {
   },
   startups: {
     title: 'Community pharmacy program',
-    body: 'Community pharmacies, CHAG facilities, clinics and charity pharmacies get six months of Pharmacy free. Tell us about your community.',
+    body: 'Community pharmacies, CHAG facilities, clinics and charity pharmacies get free guided onboarding and stock import. Tell us about your community.',
     cta: 'Apply with your work email',
   },
   faq: [
     {
+      q: 'Is RayPos really free?',
+      a: 'Yes. RayPos is free to use with no monthly subscription fee, no per-sale fee and no card required.',
+    },
+    {
       q: 'Is there a per-sale fee?',
-      a: 'No. Every plan is a flat monthly fee. Scanned barcodes, printed receipts and the branches in your plan do not cost extra.',
+      a: 'No. Scanned barcodes, printed receipts and branches cost nothing.',
     },
     {
       q: 'What hardware do I need?',
@@ -327,23 +332,19 @@ export const pricing = {
     },
     {
       q: 'Can I import my current stock list?',
-      a: 'Yes. Import products, prices, batches and expiry dates from Excel or CSV. On Pharmacy and Chain plans our team does the first import for you at no cost.',
+      a: 'Yes. Import products, prices, batches and expiry dates from Excel or CSV at no cost.',
     },
     {
       q: 'Does it work if the internet drops?',
       a: 'Counter sales keep running offline and sync back the moment you reconnect. Stock counts correct themselves automatically.',
     },
     {
-      q: 'How long is the free trial?',
-      a: '14 days on any plan, with every feature unlocked. No card is needed to start.',
-    },
-    {
-      q: 'How do I pay for RayPos?',
-      a: 'Billing is in Ghana Cedis (GHS) by MTN MoMo, Telecel Cash, AT Money, card or bank transfer. Every plan is a flat monthly fee with no per-sale charge.',
+      q: 'Do I need a card to get started?',
+      a: 'No. RayPos is free and does not ask for a card or payment details.',
     },
     {
       q: 'Is RayPos built for Ghana?',
-      a: 'Yes. RayPos is designed and built in Ghana for Ghanaian pharmacies. Prices are in Ghana Cedis, receipts follow local practice and the till accepts mobile money.',
+      a: 'Yes. RayPos is designed and built in Ghana for Ghanaian pharmacies. Amounts display in Ghana Cedis (GHS), receipts follow local practice and the till supports cash, card and mobile money.',
     },
   ],
 }
