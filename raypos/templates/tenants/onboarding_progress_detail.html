@@ -1,0 +1,145 @@
+{% extends 'partials/nicebase.html' %}
+{% load static %}
+
+{% block title %}{{ progress.user.username }} · Signup activity{% endblock %}
+
+{% block extra_head %}
+<style>
+  .onb-detail { background: #f7f9fc; padding: 20px 0 40px; }
+  .onb-detail__back {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: #5b6778; text-decoration: none; font-size: .86rem;
+    margin-bottom: 16px;
+  }
+  .onb-detail__back:hover { color: #0b1e2f; }
+
+  .onb-detail__head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; margin-bottom: 24px;
+  }
+  .onb-detail__title {
+    font-size: 1.5rem; font-weight: 800; color: #0a1f38;
+    letter-spacing: -.02em; margin: 0 0 4px;
+  }
+  .onb-detail__sub { color: #5b6778; font-size: .9rem; margin: 0; }
+
+  .onb-detail__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 720px) { .onb-detail__grid { grid-template-columns: 1fr; } }
+
+  .onb-card {
+    background: #fff; border: 1px solid #e5e7eb;
+    border-radius: 14px; padding: 22px;
+  }
+  .onb-card h3 {
+    font-size: .72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: #5b6778; margin: 0 0 14px;
+  }
+
+  .onb-kv { display: grid; gap: 10px; }
+  .onb-kv__row {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: .88rem; padding-bottom: 10px;
+    border-bottom: 1px solid #f0f4f9;
+  }
+  .onb-kv__row:last-child { border-bottom: none; padding-bottom: 0; }
+  .onb-kv__key { color: #5b6778; }
+  .onb-kv__val { font-weight: 600; color: #0b1e2f; text-align: right; }
+
+  .onb-delete-form { margin-top: 24px; }
+  .onb-delete-btn {
+    padding: 10px 18px;
+    background: #fff;
+    color: #e11d48;
+    border: 1px solid #fecdd3;
+    border-radius: 8px;
+    font-size: .86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .onb-delete-btn:hover { background: #fff1f2; }
+</style>
+{% endblock %}
+
+{% block content %}
+<main id="main" class="main onb-detail">
+  <a href="{% url 'tenants:onboarding_progress' %}" class="onb-detail__back">
+    <i class="bi bi-arrow-left"></i> Back to signup activity
+  </a>
+
+  <div class="onb-detail__head">
+    <div>
+      <h1 class="onb-detail__title">{{ progress.user.username }}</h1>
+      <p class="onb-detail__sub">{{ progress.user.email }}</p>
+    </div>
+    {% if progress.completed %}
+    <span class="onb-badge onb-badge--done" style="background:#e7f9f1; color:#1a9e6e; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:600;">
+      <i class="bi bi-check-circle-fill"></i> Onboarding complete
+    </span>
+    {% else %}
+    <span class="onb-badge" style="background:#fffbeb; color:#d97706; padding:6px 12px; border-radius:999px; font-size:.78rem; font-weight:600;">
+      <i class="bi bi-hourglass-half"></i> In progress · {{ progress.get_current_step_display }}
+    </span>
+    {% endif %}
+  </div>
+
+  <div class="onb-detail__grid">
+    <div class="onb-card">
+      <h3>Progress</h3>
+      <div class="onb-kv">
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Current step</span>
+          <span class="onb-kv__val">{{ progress.get_current_step_display }}</span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Completed</span>
+          <span class="onb-kv__val">{{ progress.completed|yesno:"Yes,No" }}</span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Selected modules</span>
+          <span class="onb-kv__val">
+            {% for slug in progress.selected_modules %}{{ slug }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Started</span>
+          <span class="onb-kv__val">{{ progress.started_at|date:"M j, Y H:i" }}</span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Last activity</span>
+          <span class="onb-kv__val">{{ progress.updated_at|timesince }} ago</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="onb-card">
+      <h3>Visitor context</h3>
+      <div class="onb-kv">
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">IP address</span>
+          <span class="onb-kv__val" style="font-family:ui-monospace, monospace; font-size:.82rem;">{{ progress.ip_address|default:"—" }}</span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">Referrer</span>
+          <span class="onb-kv__val" style="font-size:.82rem; word-break:break-all;">{{ progress.referrer|default:"—" }}</span>
+        </div>
+        <div class="onb-kv__row">
+          <span class="onb-kv__key">User agent</span>
+          <span class="onb-kv__val" style="font-size:.78rem; word-break:break-all;">{{ progress.user_agent|default:"—" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" class="onb-delete-form"
+        onsubmit="return confirm('Delete this signup record? This removes only the tracking row, not the user account.');">
+    {% csrf_token %}
+    <button type="submit" name="delete" class="onb-delete-btn">
+      <i class="bi bi-trash"></i> Delete tracking record
+    </button>
+  </form>
+</main>
+{% endblock %}

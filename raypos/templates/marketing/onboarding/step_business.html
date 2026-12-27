@@ -1,0 +1,160 @@
+{% extends 'marketing/base.html' %}
+{% load static %}
+
+{% block title %}Create your workspace — RayPos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ob-page">
+  <div class="ob-shell">
+
+    <nav class="ob-stepper" aria-label="Onboarding progress">
+      <div class="ob-step is-current" aria-current="step">
+        <span class="ob-step__dot">1</span>
+        <span class="ob-step__label">Business</span>
+      </div>
+      <div class="ob-step__bar"></div>
+      <div class="ob-step">
+        <span class="ob-step__dot">2</span>
+        <span class="ob-step__label">Modules</span>
+      </div>
+      <div class="ob-step__bar"></div>
+      <div class="ob-step">
+        <span class="ob-step__dot">3</span>
+        <span class="ob-step__label">Review</span>
+      </div>
+    </nav>
+
+    <div class="ob-card">
+      <h1 class="ob-title">Create your workspace</h1>
+      <p class="ob-sub">Tell us about your pharmacy. It's free and takes about a minute.</p>
+
+      <div class="ob-included-hint">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span><strong>Retail is included.</strong> You'll pick optional modules next.</span>
+      </div>
+
+      {% if form.non_field_errors %}
+      <div class="ob-alert ob-alert--error" role="alert">
+        <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+        <div>
+          {% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="ob-field">
+          <label class="ob-label" for="id_business_name">Business name</label>
+          <input class="ob-input{% if form.business_name.errors %} has-error{% endif %}"
+                 id="id_business_name" name="business_name" type="text"
+                 value="{{ form.business_name.value|default:'' }}"
+                 placeholder="GreenCross Pharmacy" required maxlength="120"
+                 autocomplete="organization"
+                 {% if form.business_name.errors %}aria-invalid="true" aria-describedby="err_business_name"{% endif %}>
+          <span class="ob-error" id="err_business_name">
+            {% for e in form.business_name.errors %}{{ e }}{% endfor %}
+          </span>
+        </div>
+
+        <div class="ob-row">
+          <div class="ob-field">
+            <label class="ob-label" for="id_username">Your username</label>
+            <input class="ob-input{% if form.username.errors %} has-error{% endif %}"
+                   id="id_username" name="username" type="text"
+                   value="{{ form.username.value|default:'' }}"
+                   placeholder="your-username" required
+                   autocomplete="username"
+                   {% if form.username.errors %}aria-invalid="true" aria-describedby="err_username"{% endif %}>
+            <span class="ob-error" id="err_username">
+              {% for e in form.username.errors %}{{ e }}{% endfor %}
+            </span>
+          </div>
+          <div class="ob-field">
+            <label class="ob-label" for="id_email">Email</label>
+            <input class="ob-input{% if form.email.errors %} has-error{% endif %}"
+                   id="id_email" name="email" type="email"
+                   value="{{ form.email.value|default:'' }}"
+                   placeholder="you@example.com" required
+                   autocomplete="email"
+                   {% if form.email.errors %}aria-invalid="true" aria-describedby="err_email"{% endif %}>
+            <span class="ob-error" id="err_email">
+              {% for e in form.email.errors %}{{ e }}{% endfor %}
+            </span>
+          </div>
+        </div>
+
+        <div class="ob-field">
+          <label class="ob-label" for="id_slug">Workspace URL</label>
+          <input class="ob-input{% if form.slug.errors %} has-error{% endif %}"
+                 id="id_slug" name="slug" type="text"
+                 value="{{ form.slug.value|default:'' }}"
+                 placeholder="greencross" required maxlength="80"
+                 autocomplete="off"
+                 {% if form.slug.errors %}aria-invalid="true" aria-describedby="err_slug"{% endif %}>
+          <span class="ob-help">Lowercase letters, numbers, and hyphens. Can't be changed later.</span>
+          <span class="ob-error" id="err_slug">
+            {% for e in form.slug.errors %}{{ e }}{% endfor %}
+          </span>
+        </div>
+
+        <div class="ob-row">
+          <div class="ob-field">
+            <label class="ob-label" for="id_password1">Password</label>
+            <input class="ob-input{% if form.password1.errors %} has-error{% endif %}"
+                   id="id_password1" name="password1" type="password"
+                   required autocomplete="new-password"
+                   {% if form.password1.errors %}aria-invalid="true" aria-describedby="err_password1"{% endif %}>
+            <span class="ob-error" id="err_password1">
+              {% for e in form.password1.errors %}{{ e }}{% endfor %}
+            </span>
+          </div>
+          <div class="ob-field">
+            <label class="ob-label" for="id_password2">Confirm password</label>
+            <input class="ob-input{% if form.password2.errors %} has-error{% endif %}"
+                   id="id_password2" name="password2" type="password"
+                   required autocomplete="new-password"
+                   {% if form.password2.errors %}aria-invalid="true" aria-describedby="err_password2"{% endif %}>
+            <span class="ob-error" id="err_password2">
+              {% for e in form.password2.errors %}{{ e }}{% endfor %}
+            </span>
+          </div>
+        </div>
+
+        <div class="ob-actions">
+          <a href="{% url 'marketing:landing' %}" class="ob-link">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to home
+          </a>
+          <div class="ob-actions__right">
+            <button type="submit" class="btn btn-primary" data-submit-once>
+              Continue <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <p style="text-align:center; margin-top:24px; font-size:.85rem; color:var(--muted);">
+      Already have an account?
+      <a href="{% url 'user-login' %}" style="color:var(--blue); font-weight:600;">Log in</a>
+    </p>
+
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form button[type="submit"][data-submit-once]').forEach(function (btn) {
+    btn.closest('form').addEventListener('submit', function () {
+      btn.disabled = true;
+      var html = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Please wait…';
+      setTimeout(function () { btn.disabled = false; btn.innerHTML = html; }, 8000);
+    });
+  });
+</script>
+{% endblock %}

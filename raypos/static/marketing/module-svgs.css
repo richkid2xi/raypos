@@ -1,0 +1,46 @@
+/* =========================================================
+   Cartoon animation for onboarding module illustrations
+   Inline SVGs use these classes; light motion only.
+   ========================================================= */
+
+@keyframes ms-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes ms-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25%      { transform: rotate(-4deg); }
+  75%      { transform: rotate(4deg); }
+}
+@keyframes ms-drip {
+  0%   { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(22px); opacity: 0; }
+}
+@keyframes ms-draw {
+  0%   { stroke-dashoffset: 60; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes ms-pop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes ms-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50%      { transform: translateY(-3px) rotate(2deg); }
+}
+
+.ms-bob      { animation: ms-bob 3.2s ease-in-out infinite; }
+.ms-wiggle   { animation: ms-wiggle 2.4s ease-in-out infinite; }
+.ms-drip     { animation: ms-drip 2s ease-in infinite; }
+.ms-float    { animation: ms-float 4s ease-in-out infinite; }
+.ms-pop      { animation: ms-pop 0.4s cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+.ms-draw     { stroke-dasharray: 60; animation: ms-draw 0.6s ease-out 0.2s forwards; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .ms-bob, .ms-wiggle, .ms-drip, .ms-float, .ms-pop, .ms-draw {
+    animation: none !important;
+  }
+  .ms-draw { stroke-dashoffset: 0 !important; }
+}

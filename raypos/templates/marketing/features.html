@@ -1,0 +1,203 @@
+{% extends 'marketing/base.html' %}
+{% block title %}Features — RayPos{% endblock %}
+
+{% block extra_css %}
+<style>
+  .mk-feat-hero {
+    padding: 88px 0 56px;
+    text-align: center;
+    background: radial-gradient(800px 400px at 50% -20%, rgba(37,99,235,.10), transparent 60%), #fff;
+    border-bottom: 1px solid var(--mk-border-soft);
+  }
+  .mk-feat-hero h1 {
+    font-size: clamp(32px, 4.4vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -.03em;
+    font-weight: 800;
+    margin: 0 0 18px;
+  }
+  .mk-feat-hero p {
+    font-size: 17px;
+    color: var(--mk-muted);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .mk-feat {
+    padding: 72px 0;
+    border-bottom: 1px solid var(--mk-border-soft);
+  }
+  .mk-feat__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  @media (max-width: 860px) { .mk-feat__inner { grid-template-columns: 1fr; gap: 24px; } }
+  .mk-feat__icon {
+    width: 52px; height: 52px;
+    border-radius: 13px;
+    background: var(--mk-accent-soft);
+    color: var(--mk-accent);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    margin-bottom: 18px;
+  }
+  .mk-feat h2 {
+    font-size: clamp(24px, 3vw, 32px);
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  .mk-feat p { font-size: 16px; color: var(--mk-muted); margin: 0 0 18px; }
+  .mk-feat__panel {
+    padding: 28px;
+    border-radius: var(--mk-radius);
+    background: var(--mk-bg-soft);
+    border: 1px solid var(--mk-border-soft);
+    font-size: 14px;
+    color: var(--mk-ink-2);
+  }
+  .mk-feat__panel h4 { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
+  .mk-feat__panel ul { margin: 0; padding-left: 20px; }
+  .mk-feat__panel li { margin-bottom: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="mk-feat-hero">
+  <div class="mk-container">
+    <h1>Everything a modern pharmacy needs.<br>Nothing it doesn't.</h1>
+    <p>Six independent modules, one shared workspace. Enable only what you use — the rest stay quietly off.</p>
+  </div>
+</section>
+
+<section class="mk-feat" id="retail">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-shop"></i></div>
+      <h2>Retail</h2>
+      <p>The core pharmacy workspace — point of sale, inventory, receipts, held orders, and financial reporting. This is what you already know from RayPos, now part of a larger ecosystem.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Included in Retail</h4>
+      <ul>
+        <li>Session-backed cart with held orders</li>
+        <li>Cashier payment with automatic change</li>
+        <li>Low-stock and expiry warnings</li>
+        <li>Receipt printing and order history</li>
+        <li>Revenue charts and category breakdown</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-feat" id="wholesale">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-boxes"></i></div>
+      <h2>Wholesale</h2>
+      <p>Sell to pharmacies, clinics, and distributors. Bulk pricing tiers, per-customer contracts, and large-volume invoicing — without duplicating your retail catalogue.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Built for wholesale</h4>
+      <ul>
+        <li>Price tiers per customer</li>
+        <li>Contract pricing with effective dates</li>
+        <li>Bulk invoicing and statements</li>
+        <li>Shared catalogue with retail</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-feat" id="warehouse">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-building"></i></div>
+      <h2>Warehouse</h2>
+      <p>Manage multiple stock locations. Move inventory between branches, set reorder thresholds per location, and see the full picture on one dashboard.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Multi-location control</h4>
+      <ul>
+        <li>Per-location stock levels</li>
+        <li>Stock transfers with audit trail</li>
+        <li>Location-aware reorder points</li>
+        <li>Consolidated reporting</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-feat" id="lab">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-droplet-half"></i></div>
+      <h2>Lab</h2>
+      <p>Track samples from intake to result. Record tests, attach results to patient records, and hand off to clinicians with a clean audit trail.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Lab workflow</h4>
+      <ul>
+        <li>Sample intake and tracking</li>
+        <li>Test catalogues and panels</li>
+        <li>Results with attachments</li>
+        <li>Clinician handoff</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-feat" id="masscare">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-people"></i></div>
+      <h2>MassCare</h2>
+      <p>Run community health campaigns — screenings, immunizations, outreach programs — and track participation without leaving the workspace.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Community health</h4>
+      <ul>
+        <li>Campaign management</li>
+        <li>Participant enrolment</li>
+        <li>Outcome tracking</li>
+        <li>Community reports</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-feat" id="neverexpire">
+  <div class="mk-container mk-feat__inner">
+    <div>
+      <div class="mk-feat__icon"><i class="bi bi-calendar-check"></i></div>
+      <h2>Never-Expire</h2>
+      <p>FEFO rotation, automatic expiry detection, and alerts before products become a write-off. It pays for itself the first time it saves a batch.</p>
+    </div>
+    <div class="mk-feat__panel">
+      <h4>Expiry intelligence</h4>
+      <ul>
+        <li>First-expiry-first-out suggestions</li>
+        <li>Automatic status transitions</li>
+        <li>Configurable alert windows</li>
+        <li>Write-off tracking</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="mk-cta">
+  <div class="mk-cta__inner">
+    <h2>Start with Retail. Add the rest later.</h2>
+    <p>Free forever. One workspace. Six modules, whenever you need them.</p>
+    <div class="mk-cta__actions">
+      <a href="{% url 'marketing:onboarding' %}" class="mk-btn mk-btn--invert mk-btn--lg">
+        <i class="bi bi-rocket-takeoff"></i> Get started — free
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

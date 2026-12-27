@@ -1,0 +1,1000 @@
+{% extends 'marketing/base.html' %}
+{% load static %}
+
+{% block title %}RayPos — The pharmacy OS that grows with you{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+<style>
+  /* =========================================================
+     HERO
+     ========================================================= */
+  .hero {
+    padding: 80px 0 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -200px; right: -150px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(15,108,255,.12), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: floaty 10s ease-in-out infinite;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -300px; left: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(254,246,233,.9), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    align-items: center;
+    gap: 64px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: #fff;
+    padding: 8px 16px;
+    border-radius: 100px;
+    border: 1px solid rgba(15,108,255,.15);
+    margin-bottom: 28px;
+    box-shadow: 0 4px 12px rgba(15,108,255,.06);
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulseRing 2s infinite;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.6rem, 5vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -.035em;
+    color: var(--navy);
+    margin-bottom: 24px;
+  }
+  .hero h1 .accent {
+    position: relative;
+    display: inline-block;
+    color: var(--blue);
+  }
+  .hero h1 .accent::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: 6px;
+    width: 100%; height: 10px;
+    background: rgba(15,108,255,.12);
+    border-radius: 4px;
+    z-index: -1;
+    transform-origin: left;
+    animation: drawLine 1s ease-out .6s forwards;
+    transform: scaleX(0);
+  }
+
+  .hero p.lead {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 520px;
+    margin-bottom: 36px;
+    line-height: 1.7;
+  }
+
+  .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 44px; }
+
+  .hero-meta {
+    display: flex; flex-wrap: wrap;
+    gap: 22px;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
+  .hero-meta i { color: var(--green); font-size: .85rem; }
+
+  /* ---------- HERO VISUAL — "pharmacy counter" ---------- */
+  .hero-visual {
+    position: relative;
+    animation: floaty 7s ease-in-out infinite;
+  }
+
+  .counter-card {
+    background: #fff;
+    border-radius: 28px;
+    padding: 26px;
+    box-shadow: 0 30px 60px -20px rgba(10,31,56,.25);
+    border: 1px solid rgba(255,255,255,.9);
+    position: relative;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+  }
+  .live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #e7f9f1;
+    color: var(--green);
+    font-size: .72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+  .live-pill .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulseRing 1.8s infinite;
+  }
+
+  .med-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 12px;
+    border-radius: 14px;
+    transition: background .2s;
+    margin-bottom: 4px;
+  }
+  .med-row:hover { background: #f7fafd; }
+  .med-row + .med-row { border-top: 1px solid #f0f4f9; }
+
+  .med-info { display: flex; align-items: center; gap: 12px; }
+  .med-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--blue-soft);
+    display: grid; place-items: center;
+    color: var(--blue); font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .med-icon.warn { background: #fef3c7; color: var(--amber); }
+  .med-icon.crit { background: #ffe4e6; color: var(--rose); }
+
+  .med-name { font-weight: 600; font-size: .92rem; color: var(--ink); }
+  .med-meta { font-size: .78rem; color: var(--muted); margin-top: 1px; }
+
+  .tag {
+    font-size: .7rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+  .tag.ok { background: #e7f9f1; color: var(--green); }
+  .tag.low { background: #fef3c7; color: var(--amber); }
+  .tag.crit { background: #ffe4e6; color: var(--rose); }
+  .tag.info { background: var(--blue-soft); color: var(--blue); }
+
+  .card-footnote {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #f0f7ff, #fdfbf7);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .82rem;
+    color: var(--muted);
+    border: 1px solid rgba(15,108,255,.1);
+  }
+  .card-footnote i { color: var(--blue); font-size: 1rem; }
+  .card-footnote strong { color: var(--ink); }
+
+  .float-chip {
+    position: absolute;
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 16px;
+    box-shadow: 0 16px 36px -12px rgba(10,31,56,.28);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .82rem;
+    font-weight: 600;
+    animation: floaty 5s ease-in-out infinite;
+    border: 1px solid rgba(255,255,255,.9);
+    z-index: 2;
+  }
+  .float-chip i { font-size: 1.1rem; }
+  .chip-expiry {
+    top: -22px; left: -28px;
+    animation-delay: .5s;
+    color: var(--amber);
+  }
+  .chip-sales {
+    bottom: 30px; right: -36px;
+    color: var(--green);
+    animation-delay: 1.2s;
+  }
+  .chip-sales .chip-text,
+  .chip-expiry .chip-text { color: var(--ink); }
+
+  /* =========================================================
+     TICKER STRIP
+     ========================================================= */
+  .ticker-strip {
+    background: var(--navy);
+    color: #fff;
+    padding: 16px 0;
+    overflow: hidden;
+    margin-top: 40px;
+    position: relative;
+  }
+  .ticker-track {
+    display: flex;
+    gap: 60px;
+    white-space: nowrap;
+    animation: ticker 40s linear infinite;
+    width: max-content;
+  }
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: .88rem;
+    font-weight: 500;
+    color: rgba(255,255,255,.85);
+  }
+  .ticker-item i { color: #6ea8ff; font-size: .8rem; }
+  .ticker-item strong { color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+    .hero-visual, .float-chip { animation: none; }
+  }
+
+  /* =========================================================
+     STORY
+     ========================================================= */
+  .story {
+    padding: 110px 0;
+    background: var(--cream);
+    position: relative;
+  }
+  .story-grid {
+    display: grid;
+    grid-template-columns: .9fr 1.1fr;
+    gap: 70px;
+    align-items: center;
+  }
+
+  .story-visual {
+    position: relative;
+    padding: 20px;
+  }
+  .story-frame {
+    background: #fff;
+    border-radius: 28px;
+    padding: 32px;
+    box-shadow: 0 24px 60px -24px rgba(10,31,56,.2);
+    border: 1px solid rgba(226,235,245,.9);
+    position: relative;
+    transform: rotate(-1deg);
+    transition: transform .4s;
+  }
+  .story-frame:hover { transform: rotate(0deg); }
+
+  .story-quote-mark {
+    position: absolute;
+    top: -18px; right: 30px;
+    font-size: 5rem;
+    color: rgba(15,108,255,.08);
+    font-family: 'Lora', serif;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .patient-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 20px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .patient-avatar {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, #0f6cff, #6ea8ff);
+    display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 1.1rem;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .patient-name { font-weight: 600; font-size: 1.05rem; color: var(--ink); }
+  .patient-sub { font-size: .8rem; color: var(--muted); }
+
+  .patient-detail {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    font-size: .88rem;
+    border-bottom: 1px solid #f4f7fb;
+  }
+  .patient-detail:last-of-type { border-bottom: none; }
+  .patient-detail span:first-child { color: var(--muted); }
+  .patient-detail span:last-child { font-weight: 600; color: var(--ink); }
+
+  .refill-banner {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: #e7f9f1;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .85rem;
+    color: #065f46;
+    font-weight: 500;
+  }
+  .refill-banner i { font-size: 1rem; }
+
+  .story-content .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--blue);
+    margin-bottom: 20px;
+  }
+  .story-content .section-tag::before {
+    content: '';
+    width: 24px; height: 2px;
+    background: var(--blue);
+    border-radius: 2px;
+  }
+
+  .story-content h2 {
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: -.03em;
+    line-height: 1.15;
+    color: var(--navy);
+    margin-bottom: 24px;
+  }
+  .story-content h2 em {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-weight: 500;
+    color: var(--blue);
+  }
+
+  .story-content p {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.8;
+    margin-bottom: 18px;
+    max-width: 520px;
+  }
+
+  .story-points { margin-top: 32px; display: flex; flex-direction: column; gap: 16px; }
+  .story-point { display: flex; gap: 14px; align-items: flex-start; }
+  .story-point i { color: var(--green); font-size: 1.05rem; margin-top: 3px; }
+  .story-point-text strong { color: var(--ink); display: block; margin-bottom: 2px; font-size: .95rem; }
+  .story-point-text span { color: var(--muted); font-size: .9rem; }
+
+  /* =========================================================
+     MODULES
+     ========================================================= */
+  .modules-section {
+    padding: 110px 0;
+    background: #fff;
+    position: relative;
+  }
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+  .module-card {
+    background: var(--cream);
+    border-radius: 24px;
+    padding: 34px 30px;
+    border: 1px solid transparent;
+    transition: all .4s cubic-bezier(.2,.8,.2,1);
+    position: relative;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+  }
+  .module-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(160deg, rgba(15,108,255,.03), transparent 50%);
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  .module-card:hover {
+    background: #fff;
+    border-color: rgba(15,108,255,.15);
+    box-shadow: 0 28px 50px -20px rgba(10,31,56,.15);
+    transform: translateY(-6px);
+    color: inherit;
+  }
+  .module-card:hover::before { opacity: 1; }
+
+  .module-icon {
+    width: 54px; height: 54px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid rgba(15,108,255,.12);
+    display: grid; place-items: center;
+    margin-bottom: 24px;
+    transition: transform .3s, background .3s;
+    position: relative;
+    z-index: 1;
+  }
+  .module-card:hover .module-icon {
+    transform: scale(1.08) rotate(-3deg);
+    background: var(--blue-soft);
+  }
+  .module-icon i { font-size: 1.4rem; color: var(--blue); }
+
+  .module-card h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--navy);
+    position: relative;
+    z-index: 1;
+  }
+  .module-card p {
+    color: var(--muted);
+    font-size: .94rem;
+    line-height: 1.65;
+    position: relative;
+    z-index: 1;
+  }
+  .module-badge {
+    position: absolute;
+    top: 20px; right: 20px;
+    padding: 3px 9px;
+    border-radius: 100px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  /* =========================================================
+     STATS BAND
+     ========================================================= */
+  .stats-band {
+    background: var(--navy);
+    color: #fff;
+    padding: 70px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .stats-band::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -10%;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(15,108,255,.25), transparent 70%);
+    border-radius: 50%;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .stat h3 {
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -.02em;
+    margin-bottom: 6px;
+  }
+  .stat h3 span { color: #6ea8ff; }
+  .stat p { color: rgba(255,255,255,.65); font-size: .9rem; }
+
+  /* =========================================================
+     HOW IT WORKS
+     ========================================================= */
+  .how {
+    padding: 110px 0;
+    background: linear-gradient(180deg, var(--warm) 0%, var(--cream) 100%);
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    margin-top: 60px;
+    position: relative;
+  }
+  .steps::before {
+    content: '';
+    position: absolute;
+    top: 52px; left: 15%;
+    width: 70%; height: 2px;
+    background: repeating-linear-gradient(90deg, rgba(15,108,255,.25) 0 8px, transparent 8px 16px);
+    z-index: 0;
+  }
+  .step {
+    background: #fff;
+    padding: 40px 32px;
+    border-radius: 24px;
+    border: 1px solid rgba(226,235,245,.9);
+    position: relative;
+    z-index: 1;
+    transition: transform .3s, box-shadow .3s;
+  }
+  .step:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 48px -18px rgba(10,31,56,.15);
+  }
+  .step-num {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    background: var(--navy);
+    color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 24px;
+    transition: background .3s, transform .3s;
+  }
+  .step:hover .step-num {
+    background: var(--blue);
+    transform: scale(1.06);
+  }
+  .step h4 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--navy);
+  }
+  .step p { color: var(--muted); font-size: .94rem; line-height: 1.65; }
+
+  /* =========================================================
+     FINAL CTA
+     ========================================================= */
+  .final-cta {
+    padding: 100px 0;
+    background: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+  .final-cta::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 900px; height: 900px;
+    background: radial-gradient(circle, rgba(15,108,255,.06), transparent 60%);
+    border-radius: 50%;
+  }
+  .cta-card {
+    background: var(--navy);
+    border-radius: 36px;
+    padding: 70px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 80px -30px rgba(10,31,56,.4);
+  }
+  .cta-card::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(15,108,255,.35), transparent 65%);
+    border-radius: 50%;
+  }
+  .cta-card::after {
+    content: '';
+    position: absolute;
+    bottom: -120px; left: -60px;
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(110,168,255,.15), transparent 65%);
+    border-radius: 50%;
+  }
+  .cta-card > * { position: relative; z-index: 1; }
+  .cta-card h2 {
+    font-size: clamp(2rem, 4vw, 2.9rem);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -.03em;
+    line-height: 1.12;
+    margin-bottom: 18px;
+  }
+  .cta-card h2 em {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #6ea8ff;
+  }
+  .cta-card p {
+    color: rgba(255,255,255,.7);
+    font-size: 1.08rem;
+    max-width: 520px;
+    margin: 0 auto 36px;
+    line-height: 1.7;
+  }
+  .cta-actions {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .cta-note {
+    margin-top: 24px;
+    font-size: .85rem;
+    color: rgba(255,255,255,.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .cta-note span { display: inline-flex; align-items: center; gap: 6px; }
+  .cta-note i { color: #6ea8ff; font-size: .8rem; }
+
+  /* =========================================================
+     Responsive
+     ========================================================= */
+  @media (max-width: 1024px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 60px; }
+    .hero-visual { max-width: 520px; margin: 0 auto; }
+    .story-grid { grid-template-columns: 1fr; gap: 50px; }
+    .story-visual { max-width: 460px; margin: 0 auto; width: 100%; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 40px; }
+    .steps { grid-template-columns: 1fr; }
+    .steps::before { display: none; }
+  }
+  @media (max-width: 768px) {
+    .hero { padding: 50px 0 20px; }
+    .hero h1 { font-size: 2.4rem; }
+    .hero-visual { animation: none; }
+    .float-chip { display: none; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .cta-card { padding: 50px 28px; }
+    .ticker-strip { margin-top: 20px; }
+  }
+  @media (max-width: 480px) {
+    .hero-actions { flex-direction: column; align-items: stretch; }
+    .hero-actions .btn { justify-content: center; }
+    .cta-actions { flex-direction: column; }
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ========== RESUME BANNER (only if onboarding is in progress) ========== -->
+{% if resume %}
+<div class="container" style="padding-top: 24px;">
+  <div class="ob-resume-banner">
+    <i class="bi bi-arrow-repeat ob-resume-icon" aria-hidden="true"></i>
+    <div class="ob-resume-text">
+      <strong>You started setting up RayPos.</strong>
+      {% if resume.current_step == 'business' %}
+        Finish your business info and pick your modules.
+      {% elif resume.current_step == 'modules' %}
+        You were choosing modules — want to finish?
+      {% elif resume.current_step == 'review' %}
+        One click away from your workspace.
+      {% else %}
+        Continue where you left off.
+      {% endif %}
+    </div>
+    <a href="{% url 'marketing:onboarding' %}" class="ob-resume-cta">
+      Continue <i class="bi bi-arrow-right" aria-hidden="true"></i>
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- ========== HERO ========== -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-content">
+      <div class="eyebrow reveal"><span class="dot"></span> Four modules. One workspace. Free forever.</div>
+      <h1 class="reveal">The pharmacy OS that <span class="accent">grows with you</span>.</h1>
+      <p class="lead reveal">
+        Start with the point of sale you already know. Turn on lab tracking,
+        community care, or expiry intelligence the day you need them — no migration,
+        no new logins, no surprises.
+      </p>
+      <div class="hero-actions reveal">
+        <a href="{% url 'marketing:onboarding' %}" class="btn btn-primary btn-large">
+          Get started — free <i class="fas fa-arrow-right" style="font-size:.85rem;"></i>
+        </a>
+        <a href="{% url 'marketing:start_demo' %}" class="btn btn-ghost btn-large">
+          <i class="fas fa-circle-play" style="font-size:.95rem;"></i> See it in action
+        </a>
+      </div>
+      <div class="hero-meta reveal">
+        <span><i class="fas fa-circle-check"></i> No credit card</span>
+        <span><i class="fas fa-circle-check"></i> Setup in 2 minutes</span>
+        <span><i class="fas fa-circle-check"></i> Cancel anytime</span>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal">
+      <div class="float-chip chip-expiry">
+        <i class="fas fa-triangle-exclamation"></i>
+        <span class="chip-text">3 items expiring soon</span>
+      </div>
+      <div class="float-chip chip-sales">
+        <i class="fas fa-arrow-trend-up"></i>
+        <span class="chip-text">Sales up 12% this week</span>
+      </div>
+
+      <div class="counter-card">
+        <div class="card-header">
+          <span class="card-title">Today at Ray's Pharmacy</span>
+          <span class="live-pill"><span class="dot"></span> Live</span>
+        </div>
+
+        <div class="med-row">
+          <div class="med-info">
+            <div class="med-icon"><i class="fas fa-capsules"></i></div>
+            <div>
+              <div class="med-name">Amoxicillin 500mg</div>
+              <div class="med-meta">164 units · Shelf A3</div>
+            </div>
+          </div>
+          <span class="tag ok">In stock</span>
+        </div>
+
+        <div class="med-row">
+          <div class="med-info">
+            <div class="med-icon warn"><i class="fas fa-capsules"></i></div>
+            <div>
+              <div class="med-name">Metformin 850mg</div>
+              <div class="med-meta">32 units · Reorder soon</div>
+            </div>
+          </div>
+          <span class="tag low">Low</span>
+        </div>
+
+        <div class="med-row">
+          <div class="med-info">
+            <div class="med-icon crit"><i class="fas fa-capsules"></i></div>
+            <div>
+              <div class="med-name">Atorvastatin 20mg</div>
+              <div class="med-meta">8 units · Critical</div>
+            </div>
+          </div>
+          <span class="tag crit">Critical</span>
+        </div>
+
+        <div class="med-row">
+          <div class="med-info">
+            <div class="med-icon warn"><i class="fas fa-hourglass-half"></i></div>
+            <div>
+              <div class="med-name">Levothyroxine 50mcg</div>
+              <div class="med-meta">Expires in 2 months</div>
+            </div>
+          </div>
+          <span class="tag info">Expiry</span>
+        </div>
+
+        <div class="card-footnote">
+          <i class="fas fa-wand-magic-sparkles"></i>
+          <span>RayPos suggests: <strong>reorder Metformin</strong> · move Levothyroxine to front shelf</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TICKER STRIP ========== -->
+<div class="ticker-strip" aria-hidden="true">
+  <div class="ticker-track">
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Amoxicillin</strong> reorder placed automatically</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Mrs. Adeyemi</strong> refill reminder sent</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>23 patients</strong> with chronic conditions tracked</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Expiry alert:</strong> 3 items flagged this week</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Sales report</strong> ready for November</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Atorvastatin</strong> stock level restored</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Amoxicillin</strong> reorder placed automatically</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Mrs. Adeyemi</strong> refill reminder sent</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>23 patients</strong> with chronic conditions tracked</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Expiry alert:</strong> 3 items flagged this week</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Sales report</strong> ready for November</span>
+    <span class="ticker-item"><i class="fas fa-circle-check"></i> <strong>Atorvastatin</strong> stock level restored</span>
+  </div>
+</div>
+
+<!-- ========== STORY / WHY RAYPOS ========== -->
+<section class="story" id="story">
+  <div class="container story-grid">
+    <div class="story-visual reveal">
+      <div class="story-frame">
+        <span class="story-quote-mark">"</span>
+        <div class="patient-head">
+          <div class="patient-avatar">BA</div>
+          <div>
+            <div class="patient-name">Mrs. Bisi Adeyemi</div>
+            <div class="patient-sub">Chronic care · Hypertension · Since 2021</div>
+          </div>
+        </div>
+        <div class="patient-detail"><span>Current medication</span><span>Lisinopril 10mg</span></div>
+        <div class="patient-detail"><span>Last refill</span><span>28 Oct 2025</span></div>
+        <div class="patient-detail"><span>Next refill due</span><span>26 Nov 2025</span></div>
+        <div class="patient-detail"><span>Adherence</span><span style="color:var(--green);">96% ✓</span></div>
+        <div class="refill-banner">
+          <i class="fas fa-bell"></i>
+          Refill reminder sent 3 days ago — she's on her way in.
+        </div>
+      </div>
+    </div>
+
+    <div class="story-content reveal">
+      <span class="section-tag">Why we built RayPos</span>
+      <h2>Inventory is just stock. <em>Care</em> is knowing who needs what — before they walk in.</h2>
+      <p>
+        Behind every blister pack is a person. A father managing diabetes. A grandmother on blood thinners. A student with asthma. RayPos was built because pharmacy software had forgotten the human behind the prescription.
+      </p>
+      <p>
+        We built a system that tracks every unit — and every patient — with the same quiet diligence. So when Mrs. Adeyemi walks in, you already know her name, her medication, and that she's due for a refill.
+      </p>
+
+      <div class="story-points">
+        <div class="story-point">
+          <i class="fas fa-circle-check"></i>
+          <div class="story-point-text">
+            <strong>Chronic care, built in</strong>
+            <span>Track patients with recurring conditions — refill schedules, adherence, and history in one view.</span>
+          </div>
+        </div>
+        <div class="story-point">
+          <i class="fas fa-circle-check"></i>
+          <div class="story-point-text">
+            <strong>Stock that warns you first</strong>
+            <span>Near-expiry and out-of-stock alerts arrive before they become a problem — not after.</span>
+          </div>
+        </div>
+        <div class="story-point">
+          <i class="fas fa-circle-check"></i>
+          <div class="story-point-text">
+            <strong>Analytics that read the room</strong>
+            <span>Sales patterns and reports that show you what's moving, what's not, and why.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== MODULES ========== -->
+<section class="modules-section" id="modules">
+  <div class="container">
+    <div class="section-header reveal">
+      <span class="section-tag">Modules</span>
+      <h2>Turn on what you need. Leave the rest off.</h2>
+      <p>Every pharmacy is different. RayPos ships with four independent modules you can enable from your workspace — no separate downloads, no separate logins.</p>
+    </div>
+    <div class="modules-grid">
+      {% for m in modules %}
+      <a href="{% url 'marketing:features' %}#{{ m.slug }}" class="module-card reveal">
+        {% if m.slug == 'retail' %}<span class="module-badge">Included</span>{% endif %}
+        <div class="module-icon"><i class="fas {{ m.icon_fa|default:'fa-capsules' }}"></i></div>
+        <h3>{{ m.name }}</h3>
+        <p>{{ m.tagline }}</p>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ========== STATS BAND ========== -->
+<section class="stats-band">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat reveal">
+        <h3>4<span> modules</span></h3>
+        <p>One shared workspace</p>
+      </div>
+      <div class="stat reveal">
+        <h3>1<span> login</span></h3>
+        <p>For every capability</p>
+      </div>
+      <div class="stat reveal">
+        <h3>0<span> migrations</span></h3>
+        <p>When you add a module</p>
+      </div>
+      <div class="stat reveal">
+        <h3>Free<span> forever</span></h3>
+        <p>No trial clock. No card.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== HOW IT WORKS ========== -->
+<section class="how" id="how">
+  <div class="container">
+    <div class="section-header reveal">
+      <span class="section-tag">Getting started</span>
+      <h2>Up and running in minutes. Not months.</h2>
+      <p>No consultants. No long onboarding. Start simplifying your pharmacy today.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">1</div>
+        <h4>Create your workspace</h4>
+        <p>Pick a name, pick a slug, and you're in. Everything else is optional.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">2</div>
+        <h4>Choose your modules</h4>
+        <p>Retail is on by default. Add lab, community care, or Never-Expire whenever you want.</p>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">3</div>
+        <h4>Start selling</h4>
+        <p>Add products, ring up a sale, print a receipt. That's it — the software is yours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== FINAL CTA ========== -->
+<section class="final-cta">
+  <div class="container">
+    <div class="cta-card reveal">
+      <h2>Your pharmacy deserves software that <em>remembers</em>.</h2>
+      <p>Free forever. One workspace. Four modules, whenever you need them.</p>
+      <div class="cta-actions">
+        <a href="{% url 'marketing:onboarding' %}" class="btn btn-white btn-large">
+          Get started — free <i class="fas fa-arrow-right" style="font-size:.85rem;"></i>
+        </a>
+        <a href="{% url 'marketing:start_demo' %}" class="btn btn-outline-white btn-large">
+          Try the demo
+        </a>
+      </div>
+      <div class="cta-note">
+        <span><i class="fas fa-circle-check"></i> Free forever</span>
+        <span><i class="fas fa-circle-check"></i> No credit card required</span>
+        <span><i class="fas fa-circle-check"></i> Cancel anytime</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

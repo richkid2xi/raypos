@@ -1,0 +1,94 @@
+{% extends 'marketing/base.html' %}
+{% load static %}
+
+{% block title %}Review — RayPos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ob-page">
+  <div class="ob-shell">
+
+    <nav class="ob-stepper" aria-label="Onboarding progress">
+      <div class="ob-step is-done">
+        <span class="ob-step__dot"><i class="fas fa-check" aria-hidden="true"></i></span>
+        <span class="ob-step__label">Business</span>
+      </div>
+      <div class="ob-step__bar is-done"></div>
+      <div class="ob-step is-done">
+        <span class="ob-step__dot"><i class="fas fa-check" aria-hidden="true"></i></span>
+        <span class="ob-step__label">Modules</span>
+      </div>
+      <div class="ob-step__bar is-done"></div>
+      <div class="ob-step is-current" aria-current="step">
+        <span class="ob-step__dot">3</span>
+        <span class="ob-step__label">Review</span>
+      </div>
+    </nav>
+
+    <div class="ob-card">
+      <h1 class="ob-title">You're all set</h1>
+      <p class="ob-sub">Here's what we'll set up. You can change modules any time from your workspace.</p>
+
+      <dl class="ob-meta">
+        <div>
+          <dt>Workspace</dt>
+          <dd>{{ workspace.name }}</dd>
+        </div>
+        <div>
+          <dt>URL</dt>
+          <dd>{{ workspace.slug }}</dd>
+        </div>
+      </dl>
+
+      <h2 style="font-size:.9rem; font-weight:600; color:var(--ink); margin:0 0 12px; font-family:'Space Grotesk',sans-serif;">
+        Enabled modules
+      </h2>
+      <ul class="ob-review-list">
+        {% for m in enabled_modules %}
+        <li>
+          <i class="fas fa-circle-check" aria-hidden="true"></i>
+          <div>
+            <span class="ob-review-name">{{ m.name }}</span>
+            <span class="ob-review-tag">{{ m.tagline }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <div class="ob-alert ob-alert--info">
+        <i class="fas fa-circle-info" aria-hidden="true"></i>
+        <div>RayPos is <strong>free forever</strong>. No trial clock, no credit card, no surprises.</div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="ob-actions">
+          <a href="{% url 'marketing:onboarding_modules' %}" class="ob-link">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to modules
+          </a>
+          <div class="ob-actions__right">
+            <button type="submit" class="btn btn-primary btn-large" data-submit-once>
+              Enter my workspace <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form button[type="submit"][data-submit-once]').forEach(function (btn) {
+    btn.closest('form').addEventListener('submit', function () {
+      btn.disabled = true;
+      var html = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Entering…';
+      setTimeout(function () { btn.disabled = false; btn.innerHTML = html; }, 8000);
+    });
+  });
+</script>
+{% endblock %}

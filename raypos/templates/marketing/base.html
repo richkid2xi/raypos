@@ -1,0 +1,466 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a1f38">
+  <title>{% block title %}RayPos — The pharmacy OS that grows with you{% endblock %}</title>
+  <meta name="description" content="{% block description %}RayPos is a modular pharmacy operating system. Retail, wholesale, warehouse, lab, community care, and expiry intelligence — one workspace, six capabilities.{% endblock %}">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💊</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+  <link rel="stylesheet" href="{% static 'marketing/module-svgs.css' %}">
+  <style>
+    /* =========================================================
+       RayPos — marketing design tokens
+       ========================================================= */
+    :root {
+      --navy: #0a1f38;
+      --navy-deep: #061426;
+      --blue: #0f6cff;
+      --blue-soft: #e8f1fe;
+      --cream: #fdfbf7;
+      --warm: #fef6e9;
+      --ink: #0b1e2f;
+      --muted: #5b6778;
+      --line: #e2ebf5;
+      --green: #1a9e6e;
+      --amber: #d97706;
+      --rose: #e11d48;
+
+      --container: 1240px;
+      --header-h: 74px;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, .logo, .nav-links a, .btn, .display, .step-num {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .serif { font-family: 'Lora', serif; }
+
+    a { color: inherit; }
+    img { max-width: 100%; display: block; }
+
+    :focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    .container { max-width: var(--container); margin: 0 auto; padding: 0 28px; }
+
+    .mk-skip {
+      position: fixed; top: 8px; left: 8px; z-index: 9999;
+      padding: 8px 14px; border-radius: 8px;
+      background: var(--blue); color: #fff; font-weight: 600;
+      transform: translateY(-200%);
+      transition: transform .15s ease;
+      text-decoration: none;
+    }
+    .mk-skip:focus { transform: none; color: #fff; }
+
+    /* =========================================================
+       Motion primitives
+       ========================================================= */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+    @keyframes pulseRing {
+      0%   { box-shadow: 0 0 0 0 rgba(15,108,255,.25); }
+      100% { box-shadow: 0 0 0 16px rgba(15,108,255,0); }
+    }
+    @keyframes drawLine {
+      from { transform: scaleX(0); }
+      to   { transform: scaleX(1); }
+    }
+    @keyframes ticker {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition:
+        opacity .8s cubic-bezier(.2,.8,.2,1),
+        transform .8s cubic-bezier(.2,.8,.2,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      * { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+    }
+
+    /* =========================================================
+       Header
+       ========================================================= */
+    .site-header {
+      padding: 18px 0;
+      background: rgba(253,251,247,.85);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(10,31,56,.06);
+      transition: box-shadow .3s;
+    }
+    .site-header.scrolled { box-shadow: 0 4px 30px rgba(10,31,56,.06); }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      color: var(--navy);
+      text-decoration: none;
+    }
+    .logo-mark {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background: var(--navy);
+      display: grid; place-items: center;
+      color: #fff;
+      font-size: 1.15rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .logo-mark::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(15,108,255,.7), transparent 60%);
+    }
+    .logo-mark i { position: relative; z-index: 1; }
+
+    .nav-links { display: flex; gap: 36px; align-items: center; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 500;
+      font-size: .95rem;
+      position: relative;
+      padding: 4px 0;
+      transition: color .2s;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 2px; width: 0;
+      background: var(--blue);
+      border-radius: 2px;
+      transition: width .3s cubic-bezier(.2,.8,.2,1);
+    }
+    .nav-links a:hover { color: var(--blue); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* =========================================================
+       Buttons
+       ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 26px;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: .92rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all .3s cubic-bezier(.2,.8,.2,1);
+      white-space: nowrap;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 8px 20px -6px rgba(10,31,56,.35);
+    }
+    .btn-primary:hover {
+      background: var(--blue);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -8px rgba(15,108,255,.45);
+      color: #fff;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid rgba(10,31,56,.15);
+    }
+    .btn-ghost:hover {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-white {
+      background: #fff;
+      color: var(--navy);
+    }
+    .btn-white:hover {
+      background: #eef6ff;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px -8px rgba(255,255,255,.3);
+      color: var(--navy);
+    }
+    .btn-outline-white {
+      background: transparent;
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,.3);
+    }
+    .btn-outline-white:hover {
+      border-color: #fff;
+      background: rgba(255,255,255,.08);
+      transform: translateY(-2px);
+      color: #fff;
+    }
+    .btn-large { padding: 16px 38px; font-size: 1rem; }
+
+    /* =========================================================
+       Footer
+       ========================================================= */
+    .site-footer {
+      background: #fff;
+      padding: 70px 0 30px;
+      border-top: 1px solid var(--line);
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 1fr;
+      gap: 50px;
+      margin-bottom: 50px;
+    }
+    .footer-brand p {
+      color: var(--muted);
+      margin: 16px 0 0;
+      max-width: 290px;
+      font-size: .92rem;
+      line-height: 1.7;
+    }
+    .footer-col h5 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: .82rem;
+      margin-bottom: 20px;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+    .footer-col a {
+      display: block;
+      text-decoration: none;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-size: .92rem;
+      transition: color .2s, padding-left .2s;
+    }
+    .footer-col a:hover { color: var(--blue); padding-left: 4px; }
+    .footer-bottom {
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8a97a6;
+      font-size: .86rem;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-bottom a { color: #8a97a6; text-decoration: none; }
+    .footer-bottom a:hover { color: var(--blue); }
+
+    /* =========================================================
+       Shared section primitives
+       ========================================================= */
+    .section-header {
+      max-width: 640px;
+      margin: 0 auto 70px;
+      text-align: center;
+    }
+    .section-header .section-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--blue);
+      margin-bottom: 18px;
+    }
+    .section-header .section-tag::before,
+    .section-header .section-tag::after {
+      content: '';
+      width: 20px; height: 2px;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+    .section-header h2 {
+      font-size: clamp(2rem, 3.5vw, 2.7rem);
+      font-weight: 700;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      color: var(--navy);
+      margin-bottom: 18px;
+    }
+    .section-header p {
+      font-size: 1.08rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* =========================================================
+       Responsive
+       ========================================================= */
+    @media (max-width: 1024px) {
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .header-inner .btn-ghost { display: none; }
+      .footer-grid { grid-template-columns: 1fr; gap: 36px; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+    }
+
+
+  </style>
+  {% block extra_css %}
+  {% endblock %}
+</head>
+<body>
+
+  <a href="#main" class="mk-skip">Skip to content</a>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="{% url 'marketing:landing' %}" class="logo">
+        <span class="logo-mark"><i class="fas fa-prescription-bottle-medical"></i></span>
+        RayPos
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="{% url 'marketing:features' %}">Features</a>
+        <a href="{% url 'marketing:landing' %}#story">Why RayPos</a>
+        <a href="{% url 'marketing:landing' %}#how">How it works</a>
+        <a href="{% url 'marketing:landing' %}#modules">Modules</a>
+      </nav>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <a href="{% url 'user-login' %}" class="btn btn-ghost">Log in</a>
+        <a href="{% url 'marketing:onboarding' %}" class="btn btn-primary">
+          Get started <i class="fas fa-arrow-right" style="font-size:.8rem;"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="{% url 'marketing:landing' %}" class="logo">
+            <span class="logo-mark"><i class="fas fa-prescription-bottle-medical"></i></span>
+            RayPos
+          </a>
+          <p>Pharmacy software that grows with you. Start with retail, add wholesale, warehouse, lab, community care, or expiry intelligence when you need them.</p>
+        </div>
+        <div class="footer-col">
+          <h5>Product</h5>
+          <a href="{% url 'marketing:features' %}">Features</a>
+          <a href="{% url 'marketing:landing' %}#modules">Modules</a>
+          <a href="{% url 'marketing:landing' %}#how">How it works</a>
+        </div>
+        <div class="footer-col">
+          <h5>Get started</h5>
+          <a href="{% url 'marketing:onboarding' %}">Create workspace</a>
+          <a href="{% url 'marketing:start_demo' %}">Try the demo</a>
+          <a href="{% url 'user-login' %}">Log in</a>
+        </div>
+        <div class="footer-col">
+          <h5>Support</h5>
+          <a href="{% url 'marketing:features' %}">Help center</a>
+          <a href="{% url 'marketing:features' %}">Contact us</a>
+          <a href="{% url 'marketing:features' %}">Security</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© {% now "Y" %} RayPos. All rights reserved.</span>
+        <span>Free forever · No credit card required</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Sticky header shadow + reveal-on-scroll -->
+  <script>
+    (function () {
+      var header = document.getElementById('siteHeader');
+      if (header) {
+        var onScroll = function () {
+          header.classList.toggle('scrolled', window.scrollY > 10);
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+      }
+
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var els = document.querySelectorAll('.reveal');
+      if (reduce || !('IntersectionObserver' in window)) {
+        els.forEach(function (el) { el.classList.add('visible'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      els.forEach(function (el) { io.observe(el); });
+    })();
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,50 +1,68 @@
 import json
-from django.utils.decorators import method_decorator
+from datetime import datetime, timedelta
+from decimal import Decimal
+
 from dal import autocomplete
-from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponseRedirect
-from django.contrib.auth.models import User
-from django.core.paginator import Paginator
-from django.core.cache import cache
-from django.db.models import Count, Sum, F, Q, Avg, Value, When, Case, IntegerField, DecimalField
-from django.db.models.functions import Coalesce, ExtractHour, ExtractMonth, ExtractYear
+from dateutil.relativedelta import relativedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.views.generic import UpdateView, DeleteView, ListView
-from django.urls import reverse_lazy
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import (
+    Avg, Count, DecimalField, F, IntegerField, OuterRef, Q, Subquery, Sum, Value,
+)
+from django.db.models.functions import Coalesce
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
-from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
-import calendar
-from decimal import Decimal
-from .models import Product, Order, OrderItem, InvoiceItem, Invoice, HeldOrder
-from .forms import ProductForm, OrderForm, UpdateForm, InvoiceForm, InvoiceitemForm, OrderUpdateForm, CashierForm
-from .decorators import auth_users, allowed_users
+from django.views.generic import DeleteView, UpdateView
+
 from .cart import Cart
+from .forms import (
+    CashierForm, InvoiceForm, InvoiceitemForm,
+    OrderForm, OrderUpdateForm, ProductForm, ProductStockForm, UpdateForm,
+)
+from .models import (
+    HeldOrder, Invoice, InvoiceItem, Order, OrderItem, Product, WorkspaceStock,
+)
+from .scoping import (
+    assign_workspace, get_or_create_workspace_stock, get_workspace_stock, scope_qs,
+)
 
 
-# Create your views here.
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
 
-# Base context function to reduce duplication
-def get_base_context():
+def _stock_subquery(ws, field):
+    """Subquery returning the current workspace's `field` from WorkspaceStock."""
+    return Subquery(
+        WorkspaceStock.objects
+        .filter(workspace=ws, product=OuterRef('pk'))
+        .values(field)[:1]
+    )
+
+
+def get_base_context(request):
     return {
         'product_count': Product.objects.count(),
         'customer_count': User.objects.filter(groups=2).count(),
     }
 
-def decimal_to_float(data):
-    """Recursively convert Decimal objects to float for JSON serialization"""
-    if isinstance(data, dict):
-        return {key: decimal_to_float(value) for key, value in data.items()}
-    elif isinstance(data, list):
-        return [decimal_to_float(item) for item in data]
-    elif isinstance(data, Decimal):
-        return float(data)
-    else:
-        return data
 
+def _catalog_admin(request):
+    return (
+        request.user.is_authenticated
+        and getattr(getattr(request.user, 'profile', None), 'is_Admin', False)
+    )
+
+
+# ---------------------------------------------------------------------------
+# POS
+# ---------------------------------------------------------------------------
 
 @login_required(login_url='user-login')
 def pos(request: HttpRequest) -> HttpResponse:
@@ -52,34 +70,49 @@ def pos(request: HttpRequest) -> HttpResponse:
     cart = Cart(request)
 
     if request.session.pop('retrieved_order_notice', False):
-        messages.info(request, 'Held order restored to your cart. You can now continue editing or complete it.')
+        messages.info(
+            request,
+            'Held order restored to your cart. You can now continue editing or complete it.',
+        )
 
     search_query = request.GET.get('search', '').strip()
+    ws = getattr(request, 'workspace', None)
 
-    products_qs = (
-        Product.objects
-        .filter(status="Active", quantity__gt=0)
-        .only('id', 'name', 'price', 'quantity', 'expiration', 'category', 'form', 'status')
-        .order_by('name')
-    )
-    if search_query:
-        products_qs = products_qs.filter(name__icontains=search_query)
+    products = []
+    about_to_expire_ids = []
 
-    products = list(products_qs[:30])
+    if ws is not None:
+        products_qs = (
+            Product.objects
+            .annotate(
+                stock_quantity=_stock_subquery(ws, 'quantity'),
+                stock_price=_stock_subquery(ws, 'price'),
+            )
+            .filter(status='Active', stock_quantity__gt=0)
+            .only('id', 'name', 'expiration', 'category', 'form', 'status')
+            .order_by('name')
+        )
+        if search_query:
+            products_qs = products_qs.filter(name__icontains=search_query)
 
-    three_months_later = (now + relativedelta(months=3)).date()
-    about_to_expire_ids = [
-        p.id for p in products
-        if p.expiration and p.expiration < three_months_later and p.status != "Expired"
-    ]
+        products = list(products_qs[:30])
 
-    held_orders = HeldOrder.objects.filter(customer=request.user).order_by('-created_at')
+        three_months_later = (now + relativedelta(months=3)).date()
+        about_to_expire_ids = [
+            p.id for p in products
+            if p.expiration
+            and p.expiration < three_months_later
+            and p.status != 'Expired'
+        ]
+
+    held_orders = HeldOrder.objects.filter(
+        customer=request.user, workspace=ws,
+    ).order_by('-created_at')
     held_orders_count = held_orders.count()
 
     if request.method == 'POST':
         # --- HOLD ORDER ---
         if 'hold_order' in request.POST:
-            # ... (keep your existing hold logic exactly as is) ...
             if len(cart) == 0:
                 messages.error(request, 'Cannot hold an empty order.')
             elif held_orders_count >= 3:
@@ -90,27 +123,40 @@ def pos(request: HttpRequest) -> HttpResponse:
                     'product_name': str(item['product'].name),
                     'price': float(item['price']),
                     'quantity': int(item['quantity']),
-                    'total_price': float(item['total_price'])
+                    'total_price': float(item['total_price']),
                 } for item in cart]
-                cart_data = {'items': cart_items, 'total_cost': float(cart.get_total_cost())}
-                HeldOrder.objects.create(customer=request.user, cart_data=cart_data, total_amount=cart.get_total_cost())
+                cart_data = {
+                    'items': cart_items,
+                    'total_cost': float(cart.get_total_cost()),
+                }
+                HeldOrder.objects.create(
+                    customer=request.user,
+                    workspace=ws,
+                    cart_data=cart_data,
+                    total_amount=cart.get_total_cost(),
+                )
                 cart.clear()
                 messages.success(request, 'Order held successfully! You can retrieve it later.')
             return redirect('pos')
 
         # --- RETRIEVE ORDER ---
         elif 'retrieve_order' in request.POST:
-            # ... (keep your existing retrieve logic exactly as is) ...
             order_id = request.POST.get('order_id')
             try:
-                held_order = HeldOrder.objects.get(id=order_id, customer=request.user)
+                held_order = HeldOrder.objects.get(
+                    id=order_id, customer=request.user, workspace=ws,
+                )
                 if len(cart) > 0:
                     if held_orders.count() >= 3:
                         messages.error(request, 'Cannot retrieve order: you already have 3 held orders.')
                         return redirect('pos')
                     active_cart_data = cart.get_cart_for_serialization()
-                    HeldOrder.objects.create(customer=request.user, cart_data=active_cart_data,
-                                             total_amount=active_cart_data['total_cost'])
+                    HeldOrder.objects.create(
+                        customer=request.user,
+                        workspace=ws,
+                        cart_data=active_cart_data,
+                        total_amount=active_cart_data['total_cost'],
+                    )
                     messages.info(request, 'Your active cart was automatically held before retrieving.')
 
                 cart.clear()
@@ -122,7 +168,8 @@ def pos(request: HttpRequest) -> HttpResponse:
                 for item in held_order.cart_data.get('items', []):
                     try:
                         product = Product.objects.get(id=item['product_id'])
-                        if product.quantity > 0 and product.status != 'Expired':
+                        stock = get_workspace_stock(ws, product) if ws else None
+                        if stock and stock.quantity > 0 and product.status != 'Expired':
                             cart.add(product=product, quantity=item['quantity'], update_quantity=False)
                             restored_count += 1
                         else:
@@ -144,7 +191,7 @@ def pos(request: HttpRequest) -> HttpResponse:
                 messages.error(request, 'Order not found or already retrieved.')
                 return redirect('pos')
 
-        # --- COMPLETE ORDER (PROCESS SALE) ---
+        # --- COMPLETE ORDER ---
         else:
             form = OrderForm(request.POST)
             if form.is_valid():
@@ -153,36 +200,42 @@ def pos(request: HttpRequest) -> HttpResponse:
                     order.customer = request.user
                     order.total_amount = cart.get_total_cost()
                     order.created_at = now
+                    assign_workspace(order, request)
 
-                    # 👇 NEW: Capture the amount given and calculate change
                     amount_given = request.POST.get('amount_given')
                     if amount_given:
                         amount_given = Decimal(amount_given)
                         order.amount_given = amount_given
                         order.change = amount_given - order.total_amount
 
-                    order.served = True  # Mark as served/completed immediately
+                    order.served = True
                     order.served_at = timezone.now()
                     order.save()
 
                     order_items = []
-                    updated_products = []
-
+                    stocks_to_update = []
                     for item in cart:
                         product = item['product']
                         quantity = item['quantity']
-                        order_items.append(
-                            OrderItem(order=order, product=product, price=product.price * quantity, quantity=quantity))
-                        product.quantity -= quantity
-                        updated_products.append(product)
+                        stock = item.get('stock')
+                        line_unit_price = stock.price if stock else item['price_decimal']
+                        order_items.append(OrderItem(
+                            order=order,
+                            product=product,
+                            price=line_unit_price * quantity,
+                            quantity=quantity,
+                        ))
+                        if stock:
+                            stock.quantity -= quantity
+                            stocks_to_update.append(stock)
 
                     OrderItem.objects.bulk_create(order_items)
-                    Product.objects.bulk_update(updated_products, ['quantity'])
+                    if stocks_to_update:
+                        WorkspaceStock.objects.bulk_update(stocks_to_update, ['quantity'])
                     cart.clear()
 
                     messages.success(request, f'Order completed successfully! Change: ¢{order.change}')
-                    return redirect(
-                        'pos')  # Or redirect to receipt if you want: return redirect('receipt', pk=order.id)
+                    return redirect('pos')
             else:
                 for field, errors in form.errors.items():
                     for error in errors:
@@ -200,7 +253,6 @@ def pos(request: HttpRequest) -> HttpResponse:
         'held_orders_count': held_orders_count,
         'max_held_orders': 3,
     }
-
     return render(request, 'dashboard/pos.html', context)
 
 
@@ -208,7 +260,9 @@ def pos(request: HttpRequest) -> HttpResponse:
 def delete_held_order(request: HttpRequest, order_id: int) -> HttpResponse:
     if request.method == 'POST':
         try:
-            held_order = HeldOrder.objects.get(id=order_id, customer=request.user)
+            held_order = HeldOrder.objects.get(
+                id=order_id, customer=request.user, workspace=request.workspace,
+            )
             held_order.delete()
             messages.success(request, 'Held order deleted successfully!')
         except HeldOrder.DoesNotExist:
@@ -219,62 +273,59 @@ def delete_held_order(request: HttpRequest, order_id: int) -> HttpResponse:
 @login_required
 def search_products(request):
     term = request.GET.get('term', '').strip()
+    ws = getattr(request, 'workspace', None)
+    if ws is None:
+        return JsonResponse({'data': []})
 
-    products_qs = (
+    qs = (
         Product.objects
-        .filter(status="Active", quantity__gt=0)
-        .only('id', 'name', 'price', 'quantity', 'expiration', 'category', 'form', 'status')
+        .annotate(
+            stock_quantity=_stock_subquery(ws, 'quantity'),
+            stock_price=_stock_subquery(ws, 'price'),
+        )
+        .filter(status='Active', stock_quantity__gt=0)
     )
-
     if term:
-        products_qs = products_qs.filter(Q(name__icontains=term) | Q(category__icontains=term))
+        qs = qs.filter(Q(name__icontains=term) | Q(category__icontains=term))
+    products = qs.order_by('name')[:700]
 
-    products = products_qs.order_by('name')[:700]  # still cap results for safety
-
-    data = [
-        {
-            "id": p.id,
-            "name": p.name,
-            "category": p.category,
-            "form": p.form,
-            "price": float(p.price),
-            "quantity": p.quantity,
-            "status": p.status,
-            "expiration": p.expiration.strftime("%b %d, %Y") if p.expiration else "N/A",
-        }
-        for p in products
-    ]
-
-    return JsonResponse({"data": data})
+    data = [{
+        'id': p.id,
+        'name': p.name,
+        'category': p.category,
+        'form': p.form,
+        'price': float(p.stock_price or 0),
+        'quantity': p.stock_quantity,
+        'status': p.status,
+        'expiration': p.expiration.strftime('%b %d, %Y') if p.expiration else 'N/A',
+    } for p in products]
+    return JsonResponse({'data': data})
 
 
 @login_required(login_url='user-login')
 def clear_cart(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':
-        cart = Cart(request)
-        cart.clear()
+        Cart(request).clear()
         messages.info(request, 'Cart cleared successfully')
         return redirect('pos')
     return redirect('pos')
 
 
+# ---------------------------------------------------------------------------
+# Cashier / receipts
+# ---------------------------------------------------------------------------
+
 def pdf(request: HttpRequest) -> HttpResponse:
     today = timezone.now().date()
-
-    # Get filter parameters
     status_filter = request.GET.get('status', 'pending')
     search_query = request.GET.get('search', '')
 
-    # Base queryset for today's orders
-    orders = Order.objects.filter(created_at=today)
-
-    # Apply status filter
+    orders = scope_qs(Order.objects.all(), request).filter(created_at=today)
     if status_filter == 'pending':
         orders = orders.filter(served=False)
     elif status_filter == 'served':
         orders = orders.filter(served=True)
 
-    # Apply search filter
     if search_query:
         orders = orders.filter(
             Q(id__icontains=search_query) |
@@ -282,26 +333,19 @@ def pdf(request: HttpRequest) -> HttpResponse:
             Q(customer__first_name__icontains=search_query) |
             Q(customer__last_name__icontains=search_query)
         )
-
-    # Order by creation time (oldest first for serving order)
     orders = orders.order_by('created_at')
 
-    # Calculate counts for the template
     total_orders = orders.count()
     pending_orders_count = orders.filter(served=False).count()
-    served_orders_count = Order.objects.filter(served=True, created_at=today).count()
+    served_orders_count = scope_qs(Order.objects.all(), request).filter(
+        served=True, created_at=today,
+    ).count()
+    pending_total = scope_qs(Order.objects.all(), request).filter(
+        served=True, created_at=today,
+    ).aggregate(total=Sum('total_amount'))['total'] or 0
+    served_total = pending_total
 
-    # Calculate totals
-    pending_total = Order.objects.filter(served=True, created_at=today).aggregate(
-        total=Sum('total_amount')
-    )['total'] or 0
-
-    served_total = Order.objects.filter(served=True, created_at=today).aggregate(
-        total=Sum('total_amount')
-    )['total'] or 0
-
-
-    context = {
+    return render(request, 'dashboard/cart_view.html', {
         'orders': orders,
         'total_orders': total_orders,
         'pending_orders_count': pending_orders_count,
@@ -311,20 +355,15 @@ def pdf(request: HttpRequest) -> HttpResponse:
         'status_filter': status_filter,
         'search_query': search_query,
         'today': today,
-    }
-
-    return render(request, 'dashboard/cart_view.html', context)
+    })
 
 
 def receipt(request: HttpRequest, pk: int) -> HttpResponse:
-    order = get_object_or_404(Order, pk=pk)
-
-    # Get order items with product details
+    order = get_object_or_404(scope_qs(Order.objects.all(), request), pk=pk)
     items = OrderItem.objects.filter(order=order).select_related('product')
 
-    # Calculate order totals
     subtotal = order.total_amount
-    tax_rate = Decimal('0.00')  # You can configure this
+    tax_rate = Decimal('0.00')
     tax_amount = subtotal * tax_rate
     total_amount = subtotal + tax_amount
 
@@ -332,53 +371,41 @@ def receipt(request: HttpRequest, pk: int) -> HttpResponse:
         form = CashierForm(request.POST, instance=order)
         if form.is_valid():
             amount_given = form.cleaned_data['amount_given']
-
-            # Validate amount given
             if amount_given < total_amount:
                 messages.error(request, 'Amount given is less than total amount due.')
                 return redirect('receipt', pk=pk)
-
             with transaction.atomic():
                 order.served = True
                 order.amount_given = amount_given
                 order.change = amount_given - total_amount
                 order.served_at = timezone.now()
                 order.save()
-
             messages.success(request, 'Payment processed successfully!')
-
-            # Auto-redirect to print receipt after 2 seconds
             request.session['print_receipt'] = order.id
             return redirect('receipt', pk=pk)
     else:
-        # Pre-fill form with calculated total
         initial_data = {'amount_given': total_amount} if not order.served else {}
         form = CashierForm(instance=order, initial=initial_data)
 
-    # Check if we should auto-print
     auto_print = request.session.pop('print_receipt', None) == order.id
 
-    context = {
+    return render(request, 'dashboard/receipt.html', {
         'order': order,
         'items': items,
         'form': form,
         'subtotal': subtotal,
-        'tax_rate': tax_rate * 100,  # Convert to percentage for display
+        'tax_rate': tax_rate * 100,
         'tax_amount': tax_amount,
         'total_amount': total_amount,
         'auto_print': auto_print,
         'now': timezone.now(),
-    }
-
-    return render(request, 'dashboard/receipt.html', context)
+    })
 
 
-# Add these new utility functions for better receipt handling
 @login_required(login_url='user-login')
 def quick_serve(request: HttpRequest, pk: int) -> HttpResponse:
-    """Quickly mark an order as served without payment processing"""
     if request.method == 'POST':
-        order = get_object_or_404(Order, pk=pk)
+        order = get_object_or_404(scope_qs(Order.objects.all(), request), pk=pk)
         if not order.served:
             order.served = True
             order.served_at = timezone.now()
@@ -391,12 +418,13 @@ def quick_serve(request: HttpRequest, pk: int) -> HttpResponse:
 
 @login_required(login_url='user-login')
 def bulk_serve(request: HttpRequest) -> HttpResponse:
-    """Mark multiple orders as served at once"""
     if request.method == 'POST':
         order_ids = request.POST.getlist('order_ids')
         if order_ids:
-            orders = Order.objects.filter(id__in=order_ids, served=False)
-            count = orders.update(served=True, served_at=timezone.now())
+            qs = scope_qs(Order.objects.all(), request).filter(
+                id__in=order_ids, served=False,
+            )
+            count = qs.update(served=True, served_at=timezone.now())
             messages.success(request, f'{count} orders marked as served.')
         else:
             messages.error(request, 'No orders selected.')
@@ -405,17 +433,15 @@ def bulk_serve(request: HttpRequest) -> HttpResponse:
 
 @login_required(login_url='user-login')
 def receipt_print(request: HttpRequest, pk: int) -> HttpResponse:
-    """Print-only version of receipt without forms"""
-    order = get_object_or_404(Order, pk=pk)
+    order = get_object_or_404(scope_qs(Order.objects.all(), request), pk=pk)
     items = OrderItem.objects.filter(order=order).select_related('product')
 
-    # Calculate totals
     subtotal = order.total_amount
     tax_rate = Decimal('0.00')
     tax_amount = subtotal * tax_rate
     total_amount = subtotal + tax_amount
 
-    context = {
+    return render(request, 'dashboard/receipt_print.html', {
         'order': order,
         'items': items,
         'subtotal': subtotal,
@@ -423,142 +449,188 @@ def receipt_print(request: HttpRequest, pk: int) -> HttpResponse:
         'tax_amount': tax_amount,
         'total_amount': total_amount,
         'now': timezone.now(),
-        'print_mode': True,  # Special flag for print styling
-    }
+        'print_mode': True,
+    })
 
-    return render(request, 'dashboard/receipt_print.html', context)
 
+# ---------------------------------------------------------------------------
+# Products — global catalog + per-pharmacy stock
+# ---------------------------------------------------------------------------
 
 @login_required(login_url='user-login')
 def products(request: HttpRequest) -> HttpResponse:
-    # Use pagination
-    product_list = Product.objects.order_by('name')
-    page = request.GET.get('page')
-    products = product_list
-    invoices = Invoice.objects.order_by('-timestamp')[:5]
-    base_context = get_base_context()
+    ws = getattr(request, 'workspace', None)
+    is_admin = _catalog_admin(request)
+    base_context = get_base_context(request)
 
-    # Optimized annotation for top selling products
-    order_price = Product.objects.annotate(
-        total_quantity_sold=Sum('items__quantity')
-    ).order_by('-total_quantity_sold')[:10]
+    if ws is not None:
+        product_list = (
+            Product.objects
+            .annotate(
+                ws_quantity=_stock_subquery(ws, 'quantity'),
+                ws_price=_stock_subquery(ws, 'price'),
+                ws_min_stock=_stock_subquery(ws, 'min_stock'),
+            )
+            .order_by('name')
+        )
+    else:
+        product_list = Product.objects.order_by('name')
 
-    # More efficient total income calculation
-    total_income = Product.objects.aggregate(
-        total_price_sum=Sum(F('price') * F('quantity'))
-    )['total_price_sum'] or 0
+    invoices = scope_qs(Invoice.objects.all(), request).order_by('-timestamp')[:5]
 
-    total_income = round(total_income, 2)
-
-    # Handle product addition form submission
+    # Admin: add a new catalog product
     form = ProductForm()
     if request.method == 'POST' and 'product_form' in request.POST:
+        if not is_admin:
+            messages.error(request, 'Only workspace admins can add products to the catalog.')
+            return redirect('dashboard-products')
         form = ProductForm(request.POST)
         if form.is_valid():
-            form.save()
-            product_name = form.cleaned_data.get('name')
-            messages.success(request, f'{product_name} has been added')
+            with transaction.atomic():
+                product = form.save()
+                if ws is not None:
+                    WorkspaceStock.objects.create(
+                        workspace=ws, product=product, quantity=0, price=Decimal('0'),
+                    )
+            messages.success(request, f'{product.name} added to catalog')
             return redirect('dashboard-products')
 
-    # Optimized low stock check - single query with filter
-    low_stock_products = Product.objects.filter(
-        quantity__lt=F('min_stock')
-    ).values_list('name', flat=True)[:5]
+    # Any user: update their own stock
+    stock_form = ProductStockForm()
+    if request.method == 'POST' and 'stock_form' in request.POST:
+        if ws is None:
+            messages.error(request, 'No workspace — cannot update stock.')
+            return redirect('dashboard-products')
+        product_id = request.POST.get('product_id')
+        product = get_object_or_404(Product, id=product_id)
+        stock, _ = get_or_create_workspace_stock(ws, product)
+        stock_form = ProductStockForm(request.POST, instance=stock)
+        if stock_form.is_valid():
+            stock_form.save()
+            messages.success(request, f'Stock updated for {product.name}')
+            return redirect('dashboard-products')
 
-    for product_name in low_stock_products:
-        messages.warning(request, f'{product_name} is below min stock')
+    # Alerts
+    if ws is not None:
+        low_stock_names = WorkspaceStock.objects.filter(
+            workspace=ws, quantity__lt=F('min_stock'), quantity__gt=0,
+        ).select_related('product').values_list('product__name', flat=True)[:5]
+        for name in low_stock_names:
+            messages.warning(request, f'{name} is below min stock')
 
-    # Optimized expired products handling
-    now = timezone.now().date()
-    expired_update_count = Product.objects.filter(
-        status="Active",
-        expiration__lt=now
-    ).update(status="Expired")
+        now = timezone.now().date()
+        Product.objects.filter(status='Active', expiration__lt=now).update(status='Expired')
 
-    expired_count = Product.objects.filter(status="Expired").count()
+        expired_count = WorkspaceStock.objects.filter(
+            workspace=ws, product__status='Expired',
+        ).count()
 
-    # Products about to expire (within 3 months)
-    three_months_from_now = now + relativedelta(months=3)
-    three_month_to_expired = Product.objects.filter(
-        expiration__lt=three_months_from_now,
-        expiration__gte=now,  # Not expired yet
-        status="Active"
-    ).order_by('expiration')[:5]
+        three_months = now + relativedelta(months=3)
+        three_month_to_expired = Product.objects.filter(
+            expiration__lt=three_months,
+            expiration__gte=now,
+            status='Active',
+            workspace_stocks__workspace=ws,
+        ).order_by('expiration')[:5]
+    else:
+        expired_count = 0
+        three_month_to_expired = []
 
-    # Handle invoice form submission
     in_form = InvoiceForm()
     if request.method == 'POST' and 'invoice_form' in request.POST:
         in_form = InvoiceForm(request.POST)
         if in_form.is_valid():
             invoice = in_form.save(commit=False)
             invoice.customer = request.user
+            assign_workspace(invoice, request)
             invoice.save()
             return redirect('dashboard-products')
 
-    # Prepare context data
-    context = {
-        'products': products,
-        'order_price': order_price,
-        'total_income': total_income,
+    products_with_stock = []
+    for p in product_list:
+        qty = getattr(p, 'ws_quantity', None)
+        price = getattr(p, 'ws_price', None)
+        min_stock = getattr(p, 'ws_min_stock', None)
+        products_with_stock.append({
+            'product': p,
+            'quantity': qty if qty is not None else 0,
+            'price': price,
+            'min_stock': min_stock if min_stock is not None else 5,
+            'is_stocked': qty is not None,
+        })
+
+    return render(request, 'dashboard/products.html', {
+        'products_with_stock': products_with_stock,
         'in_form': in_form,
         'expired_count': expired_count,
         'three_month_to_expired': three_month_to_expired,
         'invoices': invoices,
         'form': form,
-        **base_context
-    }
+        'stock_form': stock_form,
+        'is_catalog_admin': is_admin,
+        **base_context,
+    })
 
-    return render(request, 'dashboard/products.html', context)
+
+@login_required(login_url='user-login')
+def product_stock_update(request: HttpRequest, product_id: int) -> HttpResponse:
+    ws = getattr(request, 'workspace', None)
+    if ws is None:
+        messages.error(request, 'You need a workspace first.')
+        return redirect('dashboard-products')
+    product = get_object_or_404(Product, id=product_id)
+    stock, _ = get_or_create_workspace_stock(ws, product)
+    if request.method == 'POST':
+        form = ProductStockForm(request.POST, instance=stock)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Stock updated for {product.name}')
+    return redirect('dashboard-products')
 
 
 @login_required(login_url='user-login')
 def product_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    context = {}
-    return render(request, 'dashboard/products_detail.html', context)
+    return render(request, 'dashboard/products_detail.html', {})
 
 
 def customers(request: HttpRequest) -> HttpResponse:
     customer_list = User.objects.filter(groups=2)
     paginator = Paginator(customer_list, 10)
-    page = request.GET.get('page')
-    customer = paginator.get_page(page)
-
-    base_context = get_base_context()
-
-    order_count = Order.objects.count()
-
-    context = {
-        'customer': customer,
-        'order_count': order_count,
-        **base_context
-    }
-    return render(request, 'dashboard/customers.html', context)
+    customer = paginator.get_page(request.GET.get('page'))
+    base_context = get_base_context(request)
+    order_count = scope_qs(Order.objects.all(), request).count()
+    return render(request, 'dashboard/customers.html', {
+        'customer': customer, 'order_count': order_count, **base_context,
+    })
 
 
 def customer_detail(request: HttpRequest, pk: int) -> HttpResponse:
     customers = get_object_or_404(User, id=pk, groups=2)
-
-    base_context = get_base_context()
-
-    order_count = Order.objects.count()
-
-    context = {
-        'customers': customers,
-        'order_count': order_count,
-        **base_context
-    }
-    return render(request, 'dashboard/customers_detail.html', context)
+    base_context = get_base_context(request)
+    order_count = scope_qs(Order.objects.all(), request).count()
+    return render(request, 'dashboard/customers_detail.html', {
+        'customers': customers, 'order_count': order_count, **base_context,
+    })
 
 
-# Class-Based Views for CRUD operations
+# ---------------------------------------------------------------------------
+# Admin-only catalog CRUD
+# ---------------------------------------------------------------------------
+
 class ProductUpdateView(UpdateView):
     model = Product
     form_class = UpdateForm
     template_name = 'dashboard/products_edit.html'
     success_url = reverse_lazy('dashboard-products')
 
+    def dispatch(self, request, *args, **kwargs):
+        if not _catalog_admin(request):
+            messages.error(request, 'Only workspace admins can edit the catalog.')
+            return redirect('dashboard-products')
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
-        messages.success(self.request, f'{form.instance.name} has been updated successfully!')
+        messages.success(self.request, f'{form.instance.name} updated!')
         return super().form_valid(form)
 
 
@@ -567,50 +639,50 @@ class ProductDeleteView(DeleteView):
     template_name = 'dashboard/products_delete.html'
     success_url = reverse_lazy('dashboard-products')
 
+    def dispatch(self, request, *args, **kwargs):
+        if not _catalog_admin(request):
+            messages.error(request, 'Only workspace admins can delete from the catalog.')
+            return redirect('dashboard-products')
+        return super().dispatch(request, *args, **kwargs)
+
     def delete(self, request, *args, **kwargs):
-        messages.success(request, 'Product deleted successfully!')
+        messages.success(request, 'Product deleted from catalog!')
         return super().delete(request, *args, **kwargs)
 
 
+@login_required(login_url='user-login')
 def product_edit(request: HttpRequest, pk: int) -> HttpResponse:
-    try:
-        item = Product.objects.get(id=pk)
-    except Product.DoesNotExist:
-        messages.error(request, 'Product not found')
+    if not _catalog_admin(request):
+        messages.error(request, 'Only workspace admins can edit the catalog.')
         return redirect('dashboard-products')
-
+    item = get_object_or_404(Product, id=pk)
     if request.method == 'POST':
         form = UpdateForm(request.POST, instance=item)
         if form.is_valid():
             form.save()
-            messages.success(request, f'{item.name} updated successfully!')
+            messages.success(request, f'{item.name} updated!')
             return redirect('dashboard-products')
     else:
         form = UpdateForm(instance=item)
-
-    context = {
-        'form': form,
-    }
-    return render(request, 'dashboard/products_edit.html', context)
+    return render(request, 'dashboard/products_edit.html', {'form': form})
 
 
+@login_required(login_url='user-login')
 def product_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    try:
-        item = Product.objects.get(id=pk)
-    except Product.DoesNotExist:
-        messages.error(request, 'Product not found')
+    if not _catalog_admin(request):
+        messages.error(request, 'Only workspace admins can delete from the catalog.')
         return redirect('dashboard-products')
-
+    item = get_object_or_404(Product, id=pk)
     if request.method == 'POST':
         item.delete()
-        messages.success(request, 'Product deleted successfully!')
+        messages.success(request, 'Product deleted from catalog!')
         return redirect('dashboard-products')
+    return render(request, 'dashboard/products_delete.html', {'item': item})
 
-    context = {
-        'item': item
-    }
-    return render(request, 'dashboard/products_delete.html', context)
 
+# ---------------------------------------------------------------------------
+# Orders
+# ---------------------------------------------------------------------------
 
 @login_required(login_url='user-login')
 def order(request: HttpRequest) -> HttpResponse:
@@ -618,34 +690,27 @@ def order(request: HttpRequest) -> HttpResponse:
     current_month = timezone.now().month
     current_month_name = timezone.now().strftime('%B')
 
-    # Get filter parameters
     date_filter = request.GET.get('date_filter', 'today')
     status_filter = request.GET.get('status_filter', 'all')
     search_query = request.GET.get('search', '')
 
-    # Base queryset
-    orders_queryset = Order.objects.select_related('customer').prefetch_related('orderitem_set__product')
-
-    # Apply date filters
+    orders_queryset = scope_qs(
+        Order.objects.select_related('customer').prefetch_related('orderitem_set__product'),
+        request,
+    )
     if date_filter == 'today':
         orders_queryset = orders_queryset.filter(created_at=today)
     elif date_filter == 'yesterday':
-        yesterday = today - timedelta(days=1)
-        orders_queryset = orders_queryset.filter(created_at=yesterday)
+        orders_queryset = orders_queryset.filter(created_at=today - timedelta(days=1))
     elif date_filter == 'week':
-        start_week = today - timedelta(days=today.weekday())
-        orders_queryset = orders_queryset.filter(created_at__gte=start_week)
+        orders_queryset = orders_queryset.filter(created_at__gte=today - timedelta(days=today.weekday()))
     elif date_filter == 'month':
         orders_queryset = orders_queryset.filter(created_at__month=current_month)
-    # 'all' shows all orders
 
-    # Apply status filter
     if status_filter == 'served':
         orders_queryset = orders_queryset.filter(served=True)
     elif status_filter == 'pending':
         orders_queryset = orders_queryset.filter(served=False)
-
-    # Apply search
     if search_query:
         orders_queryset = orders_queryset.filter(
             Q(id__icontains=search_query) |
@@ -653,46 +718,30 @@ def order(request: HttpRequest) -> HttpResponse:
             Q(customer__first_name__icontains=search_query) |
             Q(customer__last_name__icontains=search_query)
         )
-
-    # Order by most recent first
     orders_queryset = orders_queryset.order_by('-created_at', '-id')
+    orders = Paginator(orders_queryset, 20).get_page(request.GET.get('page'))
 
-    # Pagination
-    paginator = Paginator(orders_queryset, 20)
-    page = request.GET.get('page')
-    orders = paginator.get_page(page)
-
-    # Statistics
-    today_orders = Order.objects.filter(created_at=today, served=True)
+    today_orders = scope_qs(Order.objects.all(), request).filter(created_at=today, served=True)
     today_orders_count = today_orders.count()
     today_revenue = today_orders.aggregate(total=Sum('total_amount'))['total'] or 0
+    pending_orders_count = scope_qs(Order.objects.all(), request).filter(created_at=today, served=False).count()
 
-    pending_orders_count = Order.objects.filter(created_at=today, served=False).count()
-
-    monthly_orders = Order.objects.filter(created_at__month=current_month, served=True)
+    monthly_orders = scope_qs(Order.objects.all(), request).filter(created_at__month=current_month, served=True)
     monthly_orders_count = monthly_orders.count()
-    monthly_revenue = monthly_orders.aggregate(total=Sum('total_amount'))['total'] or 0
-    monthly_revenue = round(monthly_revenue, 2)
+    monthly_revenue = round(monthly_orders.aggregate(total=Sum('total_amount'))['total'] or 0, 2)
+    average_order_value = round(today_orders.aggregate(avg=Avg('total_amount'))['avg'] or 0, 2)
 
-    # Average order value
-    average_order_value = today_orders.aggregate(avg=Avg('total_amount'))['avg'] or 0
-    average_order_value = round(average_order_value, 2)
-
-    # Recent sales (today's order items)
     recent_sales = OrderItem.objects.filter(
-        order__created_at=today
+        order__workspace=request.workspace, order__created_at=today,
     ).select_related('product', 'order').order_by('-id')[:10]
 
-    # Top selling products today
     top_products = Product.objects.filter(
-        items__order__created_at=today
-    ).annotate(
-        total_sold=Sum('items__quantity')
-    ).order_by('-total_sold')[:5]
+        items__order__created_at=today,
+        items__order__workspace=request.workspace,
+    ).annotate(total_sold=Sum('items__quantity')).order_by('-total_sold')[:5]
 
-    base_context = get_base_context()
-
-    context = {
+    base_context = get_base_context(request)
+    return render(request, 'dashboard/order.html', {
         'orders': orders,
         'today_orders_count': today_orders_count,
         'today_revenue': today_revenue,
@@ -706,58 +755,47 @@ def order(request: HttpRequest) -> HttpResponse:
         'date_filter': date_filter,
         'status_filter': status_filter,
         'search_query': search_query,
-        **base_context
-    }
-
-    return render(request, 'dashboard/order.html', context)
+        **base_context,
+    })
 
 
 def order_delete(request: HttpRequest, pk: int) -> HttpResponse:
-    try:
-        item = Order.objects.get(id=pk)
-    except Order.DoesNotExist:
-        messages.error(request, 'Order not found')
-        return redirect('dashboard-order')
-
+    item = get_object_or_404(scope_qs(Order.objects.all(), request), id=pk)
     if request.method == 'POST':
         item.delete()
-        messages.success(request, 'Order deleted successfully!')
+        messages.success(request, 'Order deleted!')
         return redirect('dashboard-order')
-
-    context = {
-        'item': item
-    }
-    return render(request, 'dashboard/order_delete.html', context)
+    return render(request, 'dashboard/order_delete.html', {'item': item})
 
 
 def order_edit(request: HttpRequest, pk: int) -> HttpResponse:
-    try:
-        item = Order.objects.get(id=pk)
-        orderitems = OrderItem.objects.filter(order=item).select_related('product')
-    except Order.DoesNotExist:
-        messages.error(request, 'Order not found')
-        return redirect('dashboard-order')
-
+    item = get_object_or_404(scope_qs(Order.objects.all(), request), id=pk)
+    orderitems = OrderItem.objects.filter(order=item).select_related('product')
     if request.method == 'POST':
         form = OrderUpdateForm(request.POST, instance=item)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Order updated successfully!')
+            messages.success(request, 'Order updated!')
             return redirect('dashboard-order')
     else:
         form = OrderUpdateForm(instance=item)
+    return render(request, 'dashboard/order_edit.html', {'form': form, 'items': orderitems})
 
-    context = {
-        'form': form,
-        'items': orderitems,
-    }
-    return render(request, 'dashboard/order_edit.html', context)
 
+# ---------------------------------------------------------------------------
+# Autocomplete
+# ---------------------------------------------------------------------------
 
 class ProductAutocomplete(autocomplete.Select2QuerySetView):
     def get_queryset(self):
-        qs = Product.objects.all()
+        ws = getattr(self.request, 'workspace', None)
+        if ws is None:
+            return Product.objects.none()
 
+        qs = Product.objects.annotate(
+            ws_quantity=_stock_subquery(ws, 'quantity'),
+            ws_price=_stock_subquery(ws, 'price'),
+        )
         if self.q:
             qs = qs.filter(
                 Q(name__icontains=self.q) |
@@ -766,75 +804,99 @@ class ProductAutocomplete(autocomplete.Select2QuerySetView):
             )
         return qs
 
+    def get_result_label(self, item):
+        qty = getattr(item, 'ws_quantity', None)
+        if qty is None:
+            return f'{item.name} — not stocked'
+        return f'{item.name} — {qty} in stock'
+
+
+# ---------------------------------------------------------------------------
+# Invoices
+# ---------------------------------------------------------------------------
+
+@login_required(login_url='user-login')
 def invoiceitem(request: HttpRequest, pk: int) -> HttpResponse:
-    invoice = get_object_or_404(Invoice, id=pk)
+    invoice = get_object_or_404(scope_qs(Invoice.objects.all(), request), id=pk)
     item = InvoiceItem.objects.filter(invoice=invoice).select_related('product')
     item_count = item.count()
 
-    # Use aggregation for better performance
     cost_aggregate = item.aggregate(
         total_cost=Sum(F('quantity') * F('cost_price')),
-        total_sell=Sum(F('quantity') * F('selling_price'))
+        total_sell=Sum(F('quantity') * F('selling_price')),
     )
-
-    ord = cost_aggregate['total_cost'] or 0
+    ord_ = cost_aggregate['total_cost'] or 0
     sel = cost_aggregate['total_sell'] or 0
-    profit = sel - ord
+    profit = sel - ord_
 
     if request.method == 'POST':
         form = InvoiceitemForm(request.POST)
         if form.is_valid():
-            invoiceitem = form.save(commit=False)
-            invoiceitem.invoice = invoice
-            invoiceitem.product.quantity = invoiceitem.product.quantity + invoiceitem.quantity
-            invoiceitem.product.new_expiration = invoiceitem.expiry
-            invoiceitem.product.price = invoiceitem.selling_price
-            invoiceitem.save()
-            invoiceitem.product.save()
+            with transaction.atomic():
+                invoiceitem = form.save(commit=False)
+                invoiceitem.invoice = invoice
+                invoiceitem.save()
+                stock, _ = get_or_create_workspace_stock(
+                    request.workspace, invoiceitem.product,
+                )
+                stock.quantity += invoiceitem.quantity
+                if invoiceitem.selling_price:
+                    stock.price = invoiceitem.selling_price
+                if invoiceitem.expiry:
+                    invoiceitem.product.new_expiration = invoiceitem.expiry
+                stock.save()
+                invoiceitem.product.save()
             messages.success(request, 'Invoice item added successfully!')
             return HttpResponseRedirect(request.META.get('HTTP_REFERER'))
     else:
         form = InvoiceitemForm()
 
-    profit_percent = (profit / ord * 100).__ceil__() if ord > 0 else 0
+    profit_percent = (profit / ord_ * 100).__ceil__() if ord_ > 0 else 0
 
-    context = {
+    return render(request, 'dashboard/invoice.html', {
         'form': form,
         'invoice': invoice,
         'item': item,
         'item_count': item_count,
-        'ord': ord,
+        'ord': ord_,
         'sel': sel,
         'profit': profit,
         'profit_percent': profit_percent,
-    }
+    })
 
-    return render(request, 'dashboard/invoice.html', context)
+
+# ---------------------------------------------------------------------------
+# Cart operations
+# ---------------------------------------------------------------------------
 
 @login_required(login_url='user-login')
 def add_to_cart(request, product_id):
-    # Rate limiting (existing)
-    key = f"cart_add_{request.user.id}_{product_id}"
+    key = f'cart_add_{request.user.id}_{product_id}'
     if cache.get(key):
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'success': False, 'error': 'Please wait before adding this item again'}, status=429)
+            return JsonResponse(
+                {'success': False, 'error': 'Please wait before adding this item again'},
+                status=429,
+            )
         messages.error(request, 'Please wait before adding this item again')
         return redirect('pos')
-    cache.set(key, True, 2)  # short cooldown
+    cache.set(key, True, 2)
 
     cart = Cart(request)
     product = get_object_or_404(Product, id=product_id)
+    stock = get_workspace_stock(request.workspace, product)
+    if not stock or stock.quantity <= 0 or product.status == 'Expired':
+        messages.error(request, f'{product.name} is not available.')
+        return redirect('pos')
 
-    # Add to cart logic (keeps your existing semantics)
     if str(product.id) in cart.cart:
         cart.add(product, quantity=1, update_quantity=True)
     else:
         cart.add(product, quantity=1, update_quantity=False)
 
-    # If AJAX, return JSON with updated cart summary (count and total)
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         try:
-            total = float(cart.get_total_cost())  # Decimal -> float
+            total = float(cart.get_total_cost())
         except Exception:
             total = 0.0
         return JsonResponse({
@@ -843,8 +905,6 @@ def add_to_cart(request, product_id):
             'cart_count': len(cart),
             'cart_total': total,
         })
-
-    # Fallback for normal requests (redirect + message)
     messages.success(request, 'Product added to cart')
     return redirect('pos')
 
@@ -855,7 +915,7 @@ def remove_from_cart(request: HttpRequest, product_id: int) -> HttpResponse:
         cart = Cart(request)
         product = get_object_or_404(Product, id=product_id)
         cart.remove(product)
-        messages.success(request, 'Item removed successfully')
+        messages.success(request, 'Item removed')
         return redirect('pos')
     return JsonResponse({'error': 'Invalid request method'}, status=400)
 
@@ -865,20 +925,26 @@ def update_cart_quantity(request: HttpRequest, product_id: int) -> HttpResponse:
     if request.method == 'POST':
         cart = Cart(request)
         product = get_object_or_404(Product, id=product_id)
+        stock = get_workspace_stock(request.workspace, product)
+        max_available = stock.quantity if stock else 0
         try:
             quantity = int(request.POST.get('quantity'))
-            if quantity > product.quantity:
-                messages.error(request, f'Cannot add more than available quantity ({product.quantity})')
+            if quantity > max_available:
+                messages.error(request, f'Cannot exceed available stock ({max_available})')
             elif quantity < 1:
                 messages.error(request, 'Quantity must be at least 1')
             else:
                 cart.update(product, quantity)
-                messages.success(request, 'Quantity updated successfully')
-        except ValueError:
+                messages.success(request, 'Quantity updated')
+        except (ValueError, TypeError):
             messages.error(request, 'Invalid quantity')
         return redirect('pos')
     return JsonResponse({'error': 'Invalid request method'}, status=400)
 
+
+# ---------------------------------------------------------------------------
+# Financial report
+# ---------------------------------------------------------------------------
 
 @login_required(login_url='user-login')
 def financial_report(request: HttpRequest) -> HttpResponse:
@@ -886,10 +952,8 @@ def financial_report(request: HttpRequest) -> HttpResponse:
     current_month = timezone.now().month
     current_year = timezone.now().year
 
-    # Date range filters
     start_date = request.GET.get('start_date', (today - timedelta(days=30)).isoformat())
     end_date = request.GET.get('end_date', today.isoformat())
-
     try:
         start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
         end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
@@ -897,174 +961,129 @@ def financial_report(request: HttpRequest) -> HttpResponse:
         start_date = today - timedelta(days=30)
         end_date = today
 
-    # Revenue Analytics
-    daily_revenue = Order.objects.filter(
-        created_at__range=[start_date, end_date],
-        served=True
+    scoped_orders = scope_qs(Order.objects.all(), request)
+    scoped_stock = (
+        WorkspaceStock.objects.filter(workspace=request.workspace)
+        if request.workspace else WorkspaceStock.objects.none()
+    )
+
+    daily_revenue = scoped_orders.filter(
+        created_at__range=[start_date, end_date], served=True,
     ).values('created_at').annotate(
-        total_revenue=Sum('total_amount'),
-        order_count=Count('id')
+        total_revenue=Sum('total_amount'), order_count=Count('id'),
     ).order_by('created_at')
 
-    # Monthly revenue comparison
-    current_month_revenue = Order.objects.filter(
-        created_at__year=current_year,
-        created_at__month=current_month,
-        served=True
+    current_month_revenue = scoped_orders.filter(
+        created_at__year=current_year, created_at__month=current_month, served=True,
     ).aggregate(total=Sum('total_amount'))['total'] or 0
 
     last_month = current_month - 1 if current_month > 1 else 12
     last_month_year = current_year if current_month > 1 else current_year - 1
-    last_month_revenue = Order.objects.filter(
-        created_at__year=last_month_year,
-        created_at__month=last_month,
-        served=True
+    last_month_revenue = scoped_orders.filter(
+        created_at__year=last_month_year, created_at__month=last_month, served=True,
     ).aggregate(total=Sum('total_amount'))['total'] or 0
 
-    revenue_growth = ((
-                                  current_month_revenue - last_month_revenue) / last_month_revenue * 100) if last_month_revenue > 0 else 100
+    revenue_growth = (
+        (current_month_revenue - last_month_revenue) / last_month_revenue * 100
+    ) if last_month_revenue > 0 else 100
 
-    # Product Performance - Fixed annotations with output_field
     top_selling_products = Product.objects.annotate(
-        total_sold=Coalesce(
-            Sum('items__quantity', output_field=IntegerField()),
-            Value(0, output_field=IntegerField())
-        ),
+        total_sold=Coalesce(Sum('items__quantity', output_field=IntegerField()),
+                            Value(0, output_field=IntegerField())),
         total_revenue=Coalesce(
             Sum('items__price', output_field=DecimalField(max_digits=10, decimal_places=2)),
-            Value(0, output_field=DecimalField(max_digits=10, decimal_places=2))
-        )
-    ).filter(total_sold__gt=0).order_by('-total_sold')[:10]
+            Value(0, output_field=DecimalField(max_digits=10, decimal_places=2)),
+        ),
+    ).filter(
+        items__order__workspace=request.workspace,
+        total_sold__gt=0,
+    ).order_by('-total_sold')[:10]
 
-    low_stock_products = Product.objects.filter(
-        quantity__lt=F('min_stock'),
-        status='Active'
-    ).order_by('quantity')[:10]
+    low_stock_products = scoped_stock.filter(
+        quantity__lt=F('min_stock'), quantity__gt=0, product__status='Active',
+    ).select_related('product').order_by('quantity')[:10]
 
-    # Expiry Analytics
-    expired_products = Product.objects.filter(
-        expiration__lt=today,
-        status='Active'
-    ).count()
+    expired_products = scoped_stock.filter(product__expiration__lt=today, product__status='Active').count()
+    expiring_soon = scoped_stock.filter(
+        product__expiration__range=[today, today + timedelta(days=90)],
+        product__status='Active',
+    ).select_related('product').order_by('product__expiration')[:10]
 
-    expiring_soon = Product.objects.filter(
-        expiration__range=[today, today + timedelta(days=90)],
-        status='Active'
-    ).order_by('expiration')[:10]
-
-    # Category Performance - Fixed annotations
-    category_performance = Product.objects.values('category').annotate(
+    category_performance = scoped_stock.values('product__category').annotate(
         total_products=Count('id'),
         total_quantity=Sum('quantity'),
         total_value=Sum(
             F('price') * F('quantity'),
-            output_field=DecimalField(max_digits=12, decimal_places=2)
-        )
+            output_field=DecimalField(max_digits=12, decimal_places=2),
+        ),
     ).order_by('-total_value')
 
-    # Sales Trends - Simplified weekly pattern without complex SQL
     last_30_days = today - timedelta(days=30)
-    recent_orders = Order.objects.filter(
-        created_at__range=[last_30_days, today],
-        served=True
-    )
+    recent_orders = scoped_orders.filter(created_at__range=[last_30_days, today], served=True)
 
-    # Manually group by day of week
-    weekly_sales = {}
     day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-    for order in recent_orders:
-        day_name = day_names[order.created_at.weekday()]
-        if day_name not in weekly_sales:
-            weekly_sales[day_name] = {'sales': 0, 'orders': 0}
-        weekly_sales[day_name]['sales'] += float(order.total_amount or 0)
+    weekly_sales = {}
+    for o in recent_orders:
+        day_name = day_names[o.created_at.weekday()]
+        weekly_sales.setdefault(day_name, {'sales': 0, 'orders': 0})
+        weekly_sales[day_name]['sales'] += float(o.total_amount or 0)
         weekly_sales[day_name]['orders'] += 1
+    weekly_sales_data = [
+        {'day': d, 'sales': weekly_sales.get(d, {}).get('sales', 0),
+         'orders': weekly_sales.get(d, {}).get('orders', 0)}
+        for d in day_names
+    ]
 
-    # Convert to list in correct order
-    weekly_sales_data = []
-    for day in day_names:
-        if day in weekly_sales:
-            weekly_sales_data.append({
-                'day': day,
-                'sales': weekly_sales[day]['sales'],
-                'orders': weekly_sales[day]['orders']
-            })
-        else:
-            weekly_sales_data.append({
-                'day': day,
-                'sales': 0,
-                'orders': 0
-            })
-
-    # Customer Analytics - Fixed annotations
     top_customers = User.objects.filter(
-        order__created_at__range=[start_date, end_date],
-        order__served=True
+        order__in=scoped_orders.filter(created_at__range=[start_date, end_date], served=True),
     ).annotate(
-        total_spent=Sum('order__total_amount', output_field=DecimalField(max_digits=10, decimal_places=2)),
-        order_count=Count('order')
+        total_spent=Sum('order__total_amount',
+                        output_field=DecimalField(max_digits=10, decimal_places=2)),
+        order_count=Count('order'),
     ).filter(total_spent__isnull=False).order_by('-total_spent')[:10]
 
-    # Inventory Value - Fixed aggregation
-    total_inventory_value_result = Product.objects.aggregate(
-        total_value=Sum(
-            F('price') * F('quantity'),
-            output_field=DecimalField(max_digits=12, decimal_places=2)
-        )
-    )
-    total_inventory_value = total_inventory_value_result['total_value'] or 0
+    total_inventory_value = scoped_stock.aggregate(
+        total_value=Sum(F('price') * F('quantity'),
+                        output_field=DecimalField(max_digits=12, decimal_places=2)),
+    )['total_value'] or 0
 
-    # Profit Analysis
-    total_revenue_period_result = Order.objects.filter(
-        created_at__range=[start_date, end_date],
-        served=True
-    ).aggregate(total=Sum('total_amount', output_field=DecimalField(max_digits=10, decimal_places=2)))
-    total_revenue_period = total_revenue_period_result['total'] or 0
+    total_revenue_period = scoped_orders.filter(
+        created_at__range=[start_date, end_date], served=True,
+    ).aggregate(total=Sum('total_amount',
+                          output_field=DecimalField(max_digits=10, decimal_places=2)))['total'] or 0
 
-    # Quick Stats
-    total_orders_period = Order.objects.filter(
-        created_at__range=[start_date, end_date],
-        served=True
+    total_orders_period = scoped_orders.filter(
+        created_at__range=[start_date, end_date], served=True,
     ).count()
 
     average_order_value = total_revenue_period / total_orders_period if total_orders_period > 0 else 0
 
-    # Stock Health Analysis
     stock_health = {
-        'total_products': Product.objects.count(),
-        'low_stock': Product.objects.filter(quantity__lt=F('min_stock'), quantity__gt=0).count(),
-        'out_of_stock': Product.objects.filter(quantity=0).count(),
-        'well_stocked': Product.objects.filter(quantity__gte=F('min_stock')).count()
+        'total_products': scoped_stock.count(),
+        'low_stock': scoped_stock.filter(quantity__lt=F('min_stock'), quantity__gt=0).count(),
+        'out_of_stock': scoped_stock.filter(quantity=0).count(),
+        'well_stocked': scoped_stock.filter(quantity__gte=F('min_stock')).count(),
     }
 
-    # Prepare chart data
     revenue_chart_data = {
-        'dates': [item['created_at'].strftime('%Y-%m-%d') for item in daily_revenue],
-        'revenue': [float(item['total_revenue'] or 0) for item in daily_revenue],
-        'orders': [item['order_count'] for item in daily_revenue]
+        'dates': [i['created_at'].strftime('%Y-%m-%d') for i in daily_revenue],
+        'revenue': [float(i['total_revenue'] or 0) for i in daily_revenue],
+        'orders': [i['order_count'] for i in daily_revenue],
     }
-
     category_chart_data = {
-        'categories': [item['category'] for item in category_performance],
-        'values': [float(item['total_value'] or 0) for item in category_performance]
+        'categories': [i['product__category'] for i in category_performance],
+        'values': [float(i['total_value'] or 0) for i in category_performance],
     }
-
     weekly_chart_data = {
-        'days': [item['day'] for item in weekly_sales_data],
-        'sales': [item['sales'] for item in weekly_sales_data]
+        'days': [i['day'] for i in weekly_sales_data],
+        'sales': [i['sales'] for i in weekly_sales_data],
     }
-
-    # Stock health data for chart
     stock_health_data = {
         'categories': ['Well Stocked', 'Low Stock', 'Out of Stock'],
-        'values': [
-            stock_health['well_stocked'],
-            stock_health['low_stock'],
-            stock_health['out_of_stock']
-        ]
+        'values': [stock_health['well_stocked'], stock_health['low_stock'], stock_health['out_of_stock']],
     }
 
-    context = {
+    return render(request, 'dashboard/financial_report.html', {
         'today': today,
         'start_date': start_date,
         'end_date': end_date,
@@ -1086,14 +1105,8 @@ def financial_report(request: HttpRequest) -> HttpResponse:
         'category_chart_data': json.dumps(category_chart_data),
         'weekly_chart_data': json.dumps(weekly_chart_data),
         'stock_health_data': json.dumps(stock_health_data),
-    }
+    })
 
-    return render(request, 'dashboard/financial_report.html', context)
 
 def profile(request: HttpRequest) -> HttpResponse:
-    user = request.user
-
-    context = {
-        'user': user,
-    }
-    return render(request, 'dashboard/profile.html', context)
+    return render(request, 'dashboard/profile.html', {'user': request.user})

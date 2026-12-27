@@ -1,0 +1,19 @@
+{# Shared stepper used by all onboarding steps in step 2. For now it's
+   rendered only by the stub, but it's here so step 2 doesn't need to
+   recreate it. Expects: `current` (1|2|3) in context. #}
+<div class="mk-stepper">
+  <div class="mk-stepper__step {% if current >= 1 %}is-done{% endif %} {% if current == 1 %}is-current{% endif %}">
+    <span class="mk-stepper__dot">{% if current > 1 %}<i class="bi bi-check-lg"></i>{% else %}1{% endif %}</span>
+    <span class="mk-stepper__label">Business</span>
+  </div>
+  <div class="mk-stepper__bar"></div>
+  <div class="mk-stepper__step {% if current >= 2 %}is-done{% endif %} {% if current == 2 %}is-current{% endif %}">
+    <span class="mk-stepper__dot">{% if current > 2 %}<i class="bi bi-check-lg"></i>{% else %}2{% endif %}</span>
+    <span class="mk-stepper__label">Modules</span>
+  </div>
+  <div class="mk-stepper__bar"></div>
+  <div class="mk-stepper__step {% if current >= 3 %}is-done{% endif %} {% if current == 3 %}is-current{% endif %}">
+    <span class="mk-stepper__dot">3</span>
+    <span class="mk-stepper__label">Review</span>
+  </div>
+</div>

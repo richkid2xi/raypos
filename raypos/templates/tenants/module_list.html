@@ -1,0 +1,32 @@
+{% extends 'marketing/base.html' %}
+{% block title %}Modules — {{ workspace.name }}{% endblock %}
+
+{% block content %}
+<section class="lp-section" style="padding-top: 120px;">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">Modules</span>
+      <h2>{{ workspace.name }}</h2>
+      <p>Turn modules on or off from your workspace. Retail is always on.</p>
+    </div>
+    <div class="modules-grid">
+      {% for m in modules %}
+      <div class="module-card" style="cursor: default;">
+        {% if m.is_core %}<span class="module-badge">Always on</span>{% endif %}
+        <div class="module-icon"><i class="fas {{ m.icon_fa|default:'fa-capsules' }}"></i></div>
+        <h3>{{ m.name }}</h3>
+        <p>{{ m.tagline }}</p>
+        <p style="margin-top: 12px; font-size: .8rem; font-weight: 600; color: {% if m.slug in enabled_slugs %}#1a9e6e{% else %}#5b6778{% endif %};">
+          {% if m.slug in enabled_slugs %}Enabled{% else %}Not enabled{% endif %}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="text-align: center; margin-top: 40px;">
+      <a href="{% url 'marketing:onboarding_modules' %}" class="btn btn-primary">
+        <i class="fas fa-sliders"></i> Change module selection
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

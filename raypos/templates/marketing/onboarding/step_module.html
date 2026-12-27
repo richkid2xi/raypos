@@ -1,0 +1,56 @@
+{% extends 'marketing/base.html' %}
+{% load static %}
+
+{% block title %}{{ module.name }} — RayPos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+<link rel="stylesheet" href="{% static 'marketing/module-svgs.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ob-page">
+  <div class="ob-module-page">
+
+    <nav class="ob-module-progress" aria-label="Module progress">
+      <span>Module {{ module_index }} of {{ module_total }}</span>
+      <span class="ob-module-progress__dots">
+        {% for i in "123456789"|make_list %}
+          {% if forloop.counter <= module_total %}
+          <span class="ob-module-progress__dot{% if forloop.counter < module_index %} is-done{% elif forloop.counter == module_index %} is-current{% endif %}"></span>
+          {% endif %}
+        {% endfor %}
+      </span>
+    </nav>
+
+    <div class="ob-module-card">
+
+      {% include 'marketing/onboarding/_module_data.html' with module=module %}
+
+      <div class="ob-module-actions">
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="skip" class="btn-skip">
+            <i class="bi bi-x-lg" aria-hidden="true"></i> Skip for now
+          </button>
+        </form>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="add" class="btn-add">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+            {% if is_selected %}Keep {{ module.name }}{% else %}Add {{ module.name }}{% endif %}
+          </button>
+        </form>
+      </div>
+
+      {% if prev_slug %}
+      <a href="{% url 'marketing:onboarding_module_page' slug=prev_slug %}" class="ob-module-back">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to previous module
+      </a>
+      {% endif %}
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

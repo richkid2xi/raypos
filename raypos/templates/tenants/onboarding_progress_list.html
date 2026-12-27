@@ -1,0 +1,293 @@
+{% extends 'partials/nicebase.html' %}
+{% load static %}
+
+{% block title %}Signup activity | RayPos{% endblock %}
+
+{% block extra_head %}
+<style>
+  .onb-page {
+    background: #f7f9fc;
+    padding: 20px 0 40px;
+  }
+  .onb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .onb-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0a1f38;
+    letter-spacing: -.02em;
+    margin: 0 0 6px;
+  }
+  .onb-sub { color: #5b6778; font-size: .92rem; margin: 0; }
+
+  .onb-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 640px) { .onb-stats { grid-template-columns: 1fr; } }
+
+  .onb-stat {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px 22px;
+  }
+  .onb-stat__label {
+    font-size: .74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #5b6778;
+    margin-bottom: 6px;
+  }
+  .onb-stat__value {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0a1f38;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+    line-height: 1;
+  }
+  .onb-stat__value--green { color: #1a9e6e; }
+  .onb-stat__value--amber { color: #d97706; }
+
+  .onb-filters {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .onb-filters label {
+    font-size: .82rem;
+    font-weight: 600;
+    color: #344054;
+    margin-right: 6px;
+  }
+  .onb-filters select {
+    height: 38px;
+    padding: 0 12px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    font-size: .86rem;
+    color: #0b1e2f;
+    outline: none;
+    font-family: inherit;
+  }
+  .onb-filters select:focus {
+    border-color: #0f6cff;
+    box-shadow: 0 0 0 3px rgba(15,108,255,.12);
+  }
+  .onb-filters button {
+    height: 38px;
+    padding: 0 18px;
+    background: #0f6cff;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: .86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .onb-filters button:hover { background: #0a57cc; }
+  .onb-filters a {
+    color: #5b6778;
+    font-size: .86rem;
+    text-decoration: none;
+    margin-left: 8px;
+  }
+  .onb-filters a:hover { color: #0b1e2f; }
+
+  .onb-table-wrap {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .onb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .86rem;
+  }
+  .onb-table thead th {
+    text-align: left;
+    padding: 12px 18px;
+    font-size: .68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #5b6778;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+  }
+  .onb-table tbody td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #f0f4f9;
+    color: #0b1e2f;
+    vertical-align: middle;
+  }
+  .onb-table tbody tr:last-child td { border-bottom: none; }
+  .onb-table tbody tr:hover { background: #f9fafb; }
+
+  .onb-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .onb-badge--done { background: #e7f9f1; color: #1a9e6e; }
+  .onb-badge--business { background: #f3f4f6; color: #344054; }
+  .onb-badge--modules { background: #e8f1fe; color: #0f6cff; }
+  .onb-badge--review { background: #fffbeb; color: #d97706; }
+
+  .onb-modules-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .onb-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #f3f4f6;
+    color: #344054;
+    font-size: .72rem;
+    font-weight: 500;
+  }
+
+  .onb-row-actions a {
+    color: #0f6cff;
+    font-size: .84rem;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .onb-row-actions a:hover { color: #0a57cc; }
+
+  .onb-empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: #5b6778;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main id="main" class="main onb-page">
+  <div class="onb-head">
+    <div>
+      <h1 class="onb-title">Signup activity</h1>
+      <p class="onb-sub">Track who started onboarding, where they are, and who finished.</p>
+    </div>
+  </div>
+
+  <div class="onb-stats">
+    <div class="onb-stat">
+      <div class="onb-stat__label">Total</div>
+      <div class="onb-stat__value">{{ total }}</div>
+    </div>
+    <div class="onb-stat">
+      <div class="onb-stat__label">Completed</div>
+      <div class="onb-stat__value onb-stat__value--green">{{ completed_count }}</div>
+    </div>
+    <div class="onb-stat">
+      <div class="onb-stat__label">In progress</div>
+      <div class="onb-stat__value onb-stat__value--amber">{{ in_progress_count }}</div>
+    </div>
+  </div>
+
+  <form class="onb-filters" method="get">
+    <label for="step">Step</label>
+    <select id="step" name="step">
+      <option value="">All steps</option>
+      {% for value, label in step_choices %}
+      <option value="{{ value }}" {% if step_filter == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="state">State</label>
+    <select id="state" name="state">
+      <option value="">All</option>
+      <option value="completed" {% if state_filter == 'completed' %}selected{% endif %}>Completed</option>
+      <option value="incomplete" {% if state_filter == 'incomplete' %}selected{% endif %}>Incomplete</option>
+    </select>
+
+    <button type="submit">Apply</button>
+    {% if step_filter or state_filter %}
+    <a href="{% url 'tenants:onboarding_progress' %}">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="onb-table-wrap">
+    {% if rows %}
+    <table class="onb-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Step</th>
+          <th>Modules</th>
+          <th>Started</th>
+          <th>Last activity</th>
+          <th>IP</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>
+            <div style="font-weight:600;">{{ r.user.username }}</div>
+            <div style="font-size:.76rem; color:#5b6778;">{{ r.user.email }}</div>
+          </td>
+          <td>
+            {% if r.completed %}
+              <span class="onb-badge onb-badge--done"><i class="bi bi-check-circle-fill"></i> Done</span>
+            {% else %}
+              <span class="onb-badge onb-badge--{{ r.current_step }}">{{ r.get_current_step_display }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="onb-modules-chips">
+              {% for slug in r.selected_modules %}
+              <span class="onb-chip">{{ slug }}</span>
+              {% empty %}
+              <span style="color:#6b7280; font-size:.78rem;">—</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td style="color:#5b6778; white-space:nowrap;">{{ r.started_at|timesince }} ago</td>
+          <td style="color:#5b6778; white-space:nowrap;">{{ r.updated_at|timesince }} ago</td>
+          <td style="font-family:ui-monospace, monospace; font-size:.76rem; color:#5b6778;">{{ r.ip_address|default:"—" }}</td>
+          <td class="onb-row-actions">
+            <a href="{% url 'tenants:onboarding_progress_detail' r.pk %}">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="onb-empty">
+      <i class="bi bi-inbox" style="font-size:2rem; display:block; margin-bottom:8px; opacity:.4;"></i>
+      <p style="margin:0;">No signup activity matches these filters.</p>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

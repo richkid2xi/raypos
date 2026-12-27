@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     'crispy_bootstrap4',
     'dal',
     'dal_select2',
+    'marketing.apps.MarketingConfig',
+    'tenants.apps.TenantsConfig',
 ]
 
 MIDDLEWARE = [
@@ -58,6 +60,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'tenants.middleware.RequestWorkspaceMiddleware',
 ]
 
 ROOT_URLCONF = 'raypos.urls'

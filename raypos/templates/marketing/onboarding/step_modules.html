@@ -1,0 +1,93 @@
+{% extends 'marketing/base.html' %}
+{% load static %}
+
+{% block title %}Choose modules — RayPos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'marketing/onboarding.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ob-page">
+  <div class="ob-shell">
+
+    <nav class="ob-stepper" aria-label="Onboarding progress">
+      <div class="ob-step is-done">
+        <span class="ob-step__dot"><i class="fas fa-check" aria-hidden="true"></i></span>
+        <span class="ob-step__label">Business</span>
+      </div>
+      <div class="ob-step__bar is-done"></div>
+      <div class="ob-step is-current" aria-current="step">
+        <span class="ob-step__dot">2</span>
+        <span class="ob-step__label">Modules</span>
+      </div>
+      <div class="ob-step__bar"></div>
+      <div class="ob-step">
+        <span class="ob-step__dot">3</span>
+        <span class="ob-step__label">Review</span>
+      </div>
+    </nav>
+
+    <div class="ob-card">
+      <h1 class="ob-title">Choose your modules</h1>
+      <p class="ob-sub">Retail is always on. Turn on the others whenever you need them — you can change this later.</p>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="ob-modules">
+          {% for m in modules %}
+            {% if m.is_core %}
+            <div class="ob-mod is-locked" aria-disabled="true">
+              <span class="ob-mod__check" aria-hidden="true"><i class="fas fa-check"></i></span>
+              <div class="ob-mod__icon" aria-hidden="true"><i class="fas {{ m.icon_fa|default:'fa-capsules' }}"></i></div>
+              <div class="ob-mod__body">
+                <div class="ob-mod__name">
+                  {{ m.name }}
+                  <span class="ob-badge">Included</span>
+                </div>
+                <div class="ob-mod__tag">{{ m.tagline }}</div>
+              </div>
+            </div>
+            {% else %}
+            <label class="ob-mod">
+              <input type="checkbox" name="modules" value="{{ m.slug }}"
+                     {% if m.slug in already %}checked{% endif %}>
+              <span class="ob-mod__check" aria-hidden="true"><i class="fas fa-check"></i></span>
+              <div class="ob-mod__icon" aria-hidden="true"><i class="fas {{ m.icon_fa|default:'fa-capsules' }}"></i></div>
+              <div class="ob-mod__body">
+                <div class="ob-mod__name">{{ m.name }}</div>
+                <div class="ob-mod__tag">{{ m.tagline }}</div>
+              </div>
+            </label>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="ob-actions">
+          <a href="{% url 'marketing:onboarding' %}" class="ob-link">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back
+          </a>
+          <div class="ob-actions__right">
+            <button type="submit" class="btn btn-primary" data-submit-once>
+              Continue <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form button[type="submit"][data-submit-once]').forEach(function (btn) {
+    btn.closest('form').addEventListener('submit', function () {
+      btn.disabled = true;
+      var html = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Please wait…';
+      setTimeout(function () { btn.disabled = false; btn.innerHTML = html; }, 8000);
+    });
+  });
+</script>
+{% endblock %}

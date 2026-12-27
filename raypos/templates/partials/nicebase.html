@@ -6,7 +6,7 @@
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#0a1f38">
 
   <title>{% block title %}{% endblock %}</title>
   <meta content="" name="description">
@@ -27,7 +27,7 @@
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com" rel="preconnect">
   <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script src="{% static 'assets/js/jquery.min.js' %}"></script>
   <script src="{% static 'assets/js/bootstrap4.min.js' %}"></script>
@@ -45,39 +45,60 @@
 
   <style>
     /* =====================================================
-       Design tokens
+       Design tokens — aligned with the marketing site
        ===================================================== */
     :root {
-      --rp-bg: #f6f7f9;
+      /* Marketing-site colors */
+      --navy: #0a1f38;
+      --navy-deep: #061426;
+      --blue: #0f6cff;
+      --blue-soft: #e8f1fe;
+      --cream: #fdfbf7;
+      --warm: #fef6e9;
+      --ink: #0b1e2f;
+      --muted-t: #5b6778;
+      --line-t: #e2ebf5;
+      --green: #1a9e6e;
+      --amber: #d97706;
+      --rose: #e11d48;
+
+      /* App tokens (kept as aliases so existing templates don't break) */
+      --rp-bg: #f7f9fc;
       --rp-surface: #ffffff;
       --rp-border: #e5e7eb;
       --rp-border-soft: #eef0f3;
-      --rp-text: #111827;
-      --rp-text-2: #4b5563;
+      --rp-text: var(--ink);
+      --rp-text-2: #344054;
       --rp-muted: #6b7280;
       --rp-hover: #f3f4f6;
-      --rp-primary: #2563eb;
-      --rp-primary-dark: #1d4ed8;
-      --rp-primary-soft: #eff4ff;
-      --rp-success: #047857;
+      --rp-primary: var(--blue);
+      --rp-primary-dark: #0a57cc;
+      --rp-primary-soft: var(--blue-soft);
+      --rp-success: var(--green);
       --rp-success-soft: #ecfdf5;
-      --rp-warning: #b45309;
+      --rp-warning: var(--amber);
       --rp-warning-soft: #fffbeb;
-      --rp-danger: #b91c1c;
+      --rp-danger: var(--rose);
       --rp-danger-soft: #fef2f2;
       --rp-radius: 12px;
       --rp-radius-sm: 8px;
       --rp-shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+      --rp-shadow-lg: 0 12px 32px -8px rgba(16,24,40,.10), 0 4px 12px -4px rgba(16,24,40,.06);
 
-      --rp-header-h: 60px;
+      /* Layout */
+      --rp-header-h: 64px;
       --rp-sidebar-w: 248px;
       --rp-sidebar-w-collapsed: 72px;
       --rp-content-max: 1600px;
-      --rp-sb-bg: #0f172a;
+
+      /* Sidebar */
+      --rp-sb-bg: var(--navy);
+      --rp-sb-bg-2: var(--navy-deep);
       --rp-sb-text: #94a3b8;
       --rp-sb-muted: #64748b;
       --rp-sb-hover: rgba(255,255,255,.06);
-      --rp-sb-active: rgba(59,130,246,.16);
+      --rp-sb-active: rgba(15,108,255,.16);
+      --rp-sb-active-text: #ffffff;
       --rp-sb-border: rgba(255,255,255,.08);
     }
 
@@ -120,6 +141,7 @@
       padding: 8px 14px; border-radius: 8px;
       background: var(--rp-primary); color: #fff; font-weight: 600;
       transform: translateY(-200%);
+      transition: transform .15s ease;
     }
     .rp-skip:focus { transform: none; color: #fff; }
 
@@ -159,10 +181,13 @@
       z-index: 1035;
       display: flex;
       flex-direction: column;
-      background: var(--rp-sb-bg);
+      background: linear-gradient(180deg, var(--rp-sb-bg) 0%, var(--rp-sb-bg-2) 100%);
       color: var(--rp-sb-text);
       transition: width .2s ease, transform .25s ease;
+      box-shadow: 1px 0 0 rgba(255,255,255,.02);
     }
+
+    /* Brand */
     .rp-sb__brand {
       display: flex;
       align-items: center;
@@ -174,18 +199,30 @@
       text-decoration: none;
     }
     .rp-sb__mark {
-      width: 34px; height: 34px;
+      width: 36px; height: 36px;
       border-radius: 10px;
-      background: var(--rp-primary);
+      background: linear-gradient(135deg, var(--blue) 0%, #0a57cc 100%);
       color: #fff;
       display: flex; align-items: center; justify-content: center;
       font-size: 18px;
       flex-shrink: 0;
+      position: relative;
+      box-shadow: 0 4px 12px -4px rgba(15,108,255,.45);
+    }
+    .rp-sb__mark::after {
+      content: '';
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 2px var(--rp-sb-bg);
     }
     .rp-sb__brandtext { min-width: 0; line-height: 1.2; }
-    .rp-sb__brandname { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
-    .rp-sb__brandsub { display: block; font-size: 11px; color: var(--rp-sb-muted); }
+    .rp-sb__brandname { display: block; font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+    .rp-sb__brandsub { display: block; font-size: 11px; color: var(--rp-sb-muted); margin-top: 1px; }
 
+    /* Nav */
     .rp-sb__nav {
       flex: 1;
       min-height: 0;
@@ -195,11 +232,14 @@
       scrollbar-width: thin;
       scrollbar-color: rgba(255,255,255,.15) transparent;
     }
+    .rp-sb__nav::-webkit-scrollbar { width: 6px; }
+    .rp-sb__nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 6px; }
+
     .rp-sb__label {
-      padding: 16px 12px 6px;
+      padding: 16px 12px 8px;
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: .08em;
+      letter-spacing: .1em;
       text-transform: uppercase;
       color: var(--rp-sb-muted);
       white-space: nowrap;
@@ -211,7 +251,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       margin-bottom: 2px;
       border-radius: 8px;
       color: var(--rp-sb-text);
@@ -230,17 +270,22 @@
     }
     .rp-sidebar .rp-sb__link:hover { background: var(--rp-sb-hover); color: #fff; }
     .rp-sb__link:hover i { color: #cbd5e1; }
-    .rp-sidebar .rp-sb__link.is-active { background: var(--rp-sb-active); color: #fff; font-weight: 600; }
-    .rp-sb__link.is-active i { color: #60a5fa; }
+    .rp-sidebar .rp-sb__link.is-active {
+      background: var(--rp-sb-active);
+      color: var(--rp-sb-active-text);
+      font-weight: 600;
+    }
+    .rp-sb__link.is-active i { color: #6ea8ff; }
     .rp-sb__link.is-active::before {
       content: '';
       position: absolute;
       left: -12px; top: 8px; bottom: 8px;
       width: 3px;
       border-radius: 0 3px 3px 0;
-      background: #60a5fa;
+      background: #6ea8ff;
     }
 
+    /* Foot */
     .rp-sb__foot {
       display: flex;
       align-items: center;
@@ -255,20 +300,25 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 6px 8px;
+      padding: 8px 10px;
       border-radius: 10px;
       color: var(--rp-sb-text);
-      transition: background .12s;
+      border: 1px solid transparent;
+      transition: background .12s, border-color .12s;
     }
     .rp-sidebar .rp-sb__user:hover,
-    .rp-sidebar .rp-sb__user.is-active { background: var(--rp-sb-hover); color: #fff; }
+    .rp-sidebar .rp-sb__user.is-active {
+      background: var(--rp-sb-hover);
+      color: #fff;
+      border-color: var(--rp-sb-border);
+    }
     .rp-sb__avatar {
       width: 34px; height: 34px;
       border-radius: 50%;
-      background: var(--rp-primary);
+      background: linear-gradient(135deg, var(--blue) 0%, #0a57cc 100%);
       color: #fff;
       display: flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: 600;
+      font-size: 13px; font-weight: 700;
       flex-shrink: 0;
       object-fit: cover;
     }
@@ -282,6 +332,7 @@
       display: block;
       font-size: 11px; color: var(--rp-sb-muted);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      margin-top: 1px;
     }
     .rp-sb__logoutform { margin: 0; }
     .rp-sb__logout {
@@ -297,6 +348,7 @@
     }
     .rp-sb__logout:hover { background: rgba(239,68,68,.16); color: #fca5a5; }
 
+    /* Collapsed state */
     @media (min-width: 992px) {
       html.rp-collapsed .rp-sidebar { width: var(--rp-sidebar-w-collapsed); }
       html.rp-collapsed .rp-sb__brand { padding: 0; justify-content: center; }
@@ -313,12 +365,15 @@
       html.rp-collapsed .rp-sb__user { flex: none; justify-content: center; padding: 6px; }
     }
 
+    /* Scrim (mobile drawer) */
     .rp-scrim {
       position: fixed; inset: 0;
       z-index: 1030;
-      background: rgba(15,23,42,.45);
+      background: rgba(10,31,56,.5);
       opacity: 0; visibility: hidden;
       transition: opacity .2s, visibility .2s;
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
     }
     @media (max-width: 991.98px) {
       .rp-sidebar { transform: translateX(-100%); width: 272px; }
@@ -337,9 +392,7 @@
       align-items: center;
       gap: 12px;
       padding: 0 28px;
-      background: rgba(255,255,255,.88);
-      -webkit-backdrop-filter: saturate(180%) blur(10px);
-      backdrop-filter: saturate(180%) blur(10px);
+      background: #fff;
       border-bottom: 1px solid var(--rp-border);
     }
     @media (max-width: 767.98px) { .rp-topbar { padding: 0 14px; } }
@@ -356,34 +409,46 @@
       transition: background .12s, color .12s;
     }
     .rp-tb-btn:hover { background: var(--rp-hover); color: var(--rp-text); }
-    .rp-tb-date { font-size: 13px; color: var(--rp-muted); white-space: nowrap; }
+
+    .rp-tb-date {
+      font-size: 13px; color: var(--rp-muted); white-space: nowrap;
+      font-weight: 500;
+    }
     @media (max-width: 575.98px) { .rp-tb-date { display: none; } }
+
     .rp-tb-spacer { flex: 1; }
 
     .rp-topbar .rp-tb-new {
       display: inline-flex; align-items: center; gap: 7px;
       height: 38px;
-      padding: 0 14px;
+      padding: 0 16px;
       border-radius: 10px;
-      background: var(--rp-primary);
+      background: var(--blue);
       color: #fff;
       font-size: 13px; font-weight: 600;
       white-space: nowrap;
-      transition: background .12s;
+      transition: background .12s, transform .12s;
+      box-shadow: 0 4px 10px -4px rgba(15,108,255,.35);
     }
-    .rp-topbar .rp-tb-new:hover { background: var(--rp-primary-dark); color: #fff; }
+    .rp-topbar .rp-tb-new:hover {
+      background: var(--rp-primary-dark);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
     .rp-tb-avatar {
       width: 36px; height: 36px;
       border-radius: 50%;
-      background: var(--rp-primary-soft);
-      color: var(--rp-primary);
+      background: var(--blue-soft);
+      color: var(--blue);
       display: flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: 600;
+      font-size: 14px; font-weight: 700;
       object-fit: cover;
       border: 1px solid var(--rp-border);
     }
     @media (min-width: 992px) { .rp-tb-avatar-link { display: none; } }
 
+    /* Layout hooks used by POS / cashier / edit pages */
     @media (min-width: 992px) {
       .rp-content .rp-pos { grid-template-columns: minmax(0, 1fr) 380px; }
       .rp-content .rp-pos__side {
@@ -428,13 +493,13 @@
     .form-control, .form-select { border-color: var(--rp-border); border-radius: var(--rp-radius-sm); }
     .form-control:focus, .form-select:focus {
       border-color: var(--rp-primary);
-      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+      box-shadow: 0 0 0 3px rgba(15,108,255,.12);
     }
     .modal-content { border: none; border-radius: 14px; box-shadow: 0 20px 50px rgba(16,24,40,.18); }
     .alert { border-radius: var(--rp-radius-sm); font-size: 13px; }
 
     /* =====================================================
-       Global toast stack (Apple-style, top-right)
+       Global toast stack — cleaner, more readable
        ===================================================== */
     .rp-toast-stack {
       position: fixed;
@@ -444,7 +509,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      width: min(360px, calc(100vw - 32px));
+      width: min(380px, calc(100vw - 32px));
       pointer-events: none;
     }
     .rp-toast {
@@ -454,14 +519,12 @@
       align-items: flex-start;
       gap: 12px;
       padding: 14px 16px 16px;
-      background: rgba(255,255,255,0.92);
-      -webkit-backdrop-filter: saturate(180%) blur(18px);
-      backdrop-filter: saturate(180%) blur(18px);
-      border: 1px solid rgba(0,0,0,0.08);
+      background: #ffffff;
+      border: 1px solid rgba(10,31,56,0.08);
       border-radius: 14px;
       box-shadow:
-        0 10px 30px rgba(16,24,40,0.12),
-        0 2px 8px rgba(16,24,40,0.08);
+        0 12px 32px -8px rgba(16,24,40,0.14),
+        0 4px 12px -4px rgba(16,24,40,0.06);
       color: var(--rp-text);
       transform: translateX(calc(100% + 24px));
       opacity: 0;
@@ -481,18 +544,27 @@
     }
     .rp-toast__icon {
       flex-shrink: 0;
-      width: 26px; height: 26px;
+      width: 28px; height: 28px;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 20px; line-height: 1;
+      border-radius: 50%;
     }
-    .rp-toast--success .rp-toast__icon { color: #16a34a; }
-    .rp-toast--info    .rp-toast__icon { color: #2563eb; }
-    .rp-toast--warning .rp-toast__icon { color: #d97706; }
+    .rp-toast--success .rp-toast__icon { color: #16a34a; background: #ecfdf5; }
+    .rp-toast--info    .rp-toast__icon { color: #0f6cff; background: #e8f1fe; }
+    .rp-toast--warning .rp-toast__icon { color: #d97706; background: #fffbeb; }
     .rp-toast--error   .rp-toast__icon,
-    .rp-toast--danger  .rp-toast__icon { color: #dc2626; }
+    .rp-toast--danger  .rp-toast__icon { color: #dc2626; background: #fef2f2; }
     .rp-toast__content { flex: 1; min-width: 0; }
-    .rp-toast__title { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--rp-text); margin-bottom: 2px; }
-    .rp-toast__msg { font-size: 13px; line-height: 1.4; color: var(--rp-text-2); word-wrap: break-word; }
+    .rp-toast__title {
+      font-size: 13px; font-weight: 700; line-height: 1.3;
+      color: var(--rp-text); margin-bottom: 2px;
+      letter-spacing: -.01em;
+    }
+    .rp-toast__msg {
+      font-size: 13px; line-height: 1.45;
+      color: var(--rp-text-2);
+      word-wrap: break-word;
+    }
     .rp-toast__close {
       flex-shrink: 0;
       width: 24px; height: 24px;
@@ -512,11 +584,11 @@
       height: 3px; width: 100%;
       transform-origin: left center;
       background: currentColor;
-      opacity: 0.35;
+      opacity: 0.5;
       animation: rpToastProgress linear forwards;
     }
     .rp-toast--success .rp-toast__progress { color: #16a34a; }
-    .rp-toast--info    .rp-toast__progress { color: #2563eb; }
+    .rp-toast--info    .rp-toast__progress { color: #0f6cff; }
     .rp-toast--warning .rp-toast__progress { color: #d97706; }
     .rp-toast--error   .rp-toast__progress,
     .rp-toast--danger  .rp-toast__progress { color: #dc2626; }
@@ -525,18 +597,17 @@
     @media (max-width: 480px) {
       .rp-toast-stack { top: 12px; right: 12px; left: 12px; width: auto; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .rp-toast, .rp-toast.is-visible, .rp-toast.is-leaving {
-        transition: opacity 0.15s ease;
-        transform: none;
-      }
-    }
 
     /* =====================================================
        Motion + print
        ===================================================== */
     @media (prefers-reduced-motion: reduce) {
       .rp-sidebar, .rp-main-col, .rp-scrim { transition: none !important; }
+      .rp-toast, .rp-toast.is-visible, .rp-toast.is-leaving {
+        transition: opacity 0.15s ease;
+        transform: none;
+      }
+      .rp-toast__progress { animation: none; opacity: 0; }
     }
     @media print {
       .rp-sidebar, .rp-topbar, .rp-scrim, .rp-skip, .rp-toast-stack { display: none !important; }
@@ -570,7 +641,9 @@
       <span class="rp-sb__mark"><i class="bi bi-capsule"></i></span>
       <span class="rp-sb__brandtext">
         <span class="rp-sb__brandname">RayPos</span>
-        <span class="rp-sb__brandsub">Pharmacy</span>
+        <span class="rp-sb__brandsub">
+          {% if request.workspace %}{{ request.workspace.name }}{% else %}Pharmacy{% endif %}
+        </span>
       </span>
     </a>
 
@@ -600,6 +673,14 @@
 
       <a class="rp-sb__link {% if current == 'financial-report' %}is-active{% endif %}" href="{% url 'financial-report' %}" title="Reports"{% if current == 'financial-report' %} aria-current="page"{% endif %}>
         <i class="bi bi-bar-chart-line"></i><span class="rp-sb__text">Reports</span>
+      </a>
+
+      <a class="rp-sb__link" href="{% url 'tenants:onboarding_progress' %}" title="Signup activity">
+        <i class="bi bi-person-plus"></i><span class="rp-sb__text">Signups</span>
+      </a>
+
+      <a class="rp-sb__link {% if current == 'onboarding_progress' or current == 'onboarding_progress_detail' %}is-active{% endif %}" href="{% url 'tenants:onboarding_progress' %}" title="Signup activity"{% if current == 'onboarding_progress' %} aria-current="page"{% endif %}>
+        <i class="bi bi-person-plus"></i><span class="rp-sb__text">Signups</span>
       </a>
 
       {% endif %}

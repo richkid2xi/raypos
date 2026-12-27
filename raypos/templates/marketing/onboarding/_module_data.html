@@ -1,0 +1,159 @@
+{% comment %}
+  Renders one module's illustration + copy.
+  Expects: `module` (a tenants.Module instance)
+  Picks the SVG block by {{ module.slug }}.
+{% endcomment %}
+
+<div class="ob-module-illo">
+  {% if module.slug == 'lab' %}
+  <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g class="ms-bob">
+      <path d="M80 40 L80 70 L60 130 Q58 140 68 142 L152 142 Q162 140 160 130 L140 70 L140 40 Z"
+            fill="#e8f1fe" stroke="#0f6cff" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="80" y="30" width="60" height="14" rx="4" fill="#fff" stroke="#0f6cff" stroke-width="2.5"/>
+      <path d="M70 122 Q90 116 110 122 T150 122 L152 132 Q150 140 145 140 L75 140 Q70 140 68 132 Z"
+            fill="#0f6cff" opacity=".35"/>
+      <g class="ms-drip">
+        <circle cx="110" cy="96" r="7" fill="#e11d48"/>
+        <circle cx="110" cy="96" r="3" fill="#fff" opacity=".5"/>
+      </g>
+      <circle cx="92" cy="112" r="4" fill="#0f6cff" opacity=".5"/>
+      <circle cx="130" cy="118" r="3" fill="#0f6cff" opacity=".5"/>
+      <circle cx="120" cy="108" r="2.5" fill="#0f6cff" opacity=".5"/>
+    </g>
+    <g class="ms-float" style="animation-delay:1.2s;">
+      <rect x="158" y="146" width="52" height="6" rx="3" fill="#0a1f38"/>
+      <g transform="translate(166, 116)">
+        <rect x="0" y="0" width="10" height="32" rx="5" fill="#fff" stroke="#0f6cff" stroke-width="2"/>
+        <rect x="0" y="20" width="10" height="12" rx="5" fill="#0f6cff" opacity=".45"/>
+      </g>
+      <g transform="translate(180, 116)">
+        <rect x="0" y="0" width="10" height="32" rx="5" fill="#fff" stroke="#0f6cff" stroke-width="2"/>
+        <rect x="0" y="14" width="10" height="18" rx="5" fill="#1a9e6e" opacity=".45"/>
+      </g>
+      <g transform="translate(194, 116)">
+        <rect x="0" y="0" width="10" height="32" rx="5" fill="#fff" stroke="#0f6cff" stroke-width="2"/>
+        <rect x="0" y="24" width="10" height="8" rx="4" fill="#d97706" opacity=".55"/>
+      </g>
+    </g>
+  </svg>
+
+  {% elif module.slug == 'masscare' %}
+  <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g opacity=".55">
+      <circle cx="56" cy="70" r="10" fill="#0f6cff"/>
+      <path d="M46 92 Q46 82 56 82 Q66 82 66 92 L66 106 L46 106 Z" fill="#0f6cff"/>
+      <circle cx="110" cy="60" r="10" fill="#0f6cff"/>
+      <path d="M100 82 Q100 72 110 72 Q120 72 120 82 L120 96 L100 96 Z" fill="#0f6cff"/>
+      <circle cx="164" cy="70" r="10" fill="#0f6cff"/>
+      <path d="M154 92 Q154 82 164 82 Q174 82 174 92 L174 106 L154 106 Z" fill="#0f6cff"/>
+    </g>
+    <g class="ms-bob">
+      <circle cx="82" cy="86" r="11" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+      <path d="M71 110 Q71 100 82 100 Q93 100 93 110 L93 124 L71 124 Z" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+    </g>
+    <g class="ms-bob" style="animation-delay:.4s;">
+      <circle cx="138" cy="82" r="11" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+      <path d="M127 106 Q127 96 138 96 Q149 96 149 106 L149 120 L127 120 Z" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+    </g>
+    <g class="ms-pop">
+      <circle cx="110" cy="106" r="13" fill="#0a1f38"/>
+      <circle cx="106" cy="104" r="2" fill="#fff"/>
+      <circle cx="114" cy="104" r="2" fill="#fff"/>
+      <path d="M106 110 Q110 113 114 110" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M95 132 Q95 118 110 118 Q125 118 125 132 L125 146 L95 146 Z" fill="#0a1f38"/>
+    </g>
+    <g class="ms-float" style="animation-delay:.8s;">
+      <rect x="50" y="152" width="120" height="20" rx="4" fill="#fff" stroke="#0f6cff" stroke-width="2"/>
+      <text x="110" y="166" text-anchor="middle"
+            font-family="Space Grotesk, sans-serif" font-size="11"
+            font-weight="700" fill="#0f6cff" letter-spacing="1">OUTREACH</text>
+    </g>
+  </svg>
+
+  {% elif module.slug == 'neverexpire' %}
+  <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g class="ms-wiggle">
+      <rect x="60" y="20" width="100" height="90" rx="10" fill="#fff" stroke="#0a1f38" stroke-width="2.5"/>
+      <rect x="60" y="20" width="100" height="22" rx="10" fill="#0a1f38"/>
+      <rect x="60" y="32" width="100" height="10" fill="#0a1f38"/>
+      <circle cx="80" cy="18" r="5" fill="#fff" stroke="#0a1f38" stroke-width="2"/>
+      <circle cx="140" cy="18" r="5" fill="#fff" stroke="#0a1f38" stroke-width="2"/>
+      <g fill="#5b6778">
+        <rect x="72" y="52" width="14" height="12" rx="2"/>
+        <rect x="94" y="52" width="14" height="12" rx="2"/>
+        <rect x="116" y="52" width="14" height="12" rx="2"/>
+        <rect x="138" y="52" width="14" height="12" rx="2"/>
+        <rect x="72" y="74" width="14" height="12" rx="2"/>
+        <rect x="94" y="74" width="14" height="12" rx="2"/>
+        <rect x="116" y="74" width="14" height="12" rx="2"/>
+        <rect x="138" y="74" width="14" height="12" rx="2"/>
+      </g>
+      <g class="ms-pop" style="animation-delay:.3s;">
+        <circle cx="140" cy="88" r="22" fill="#1a9e6e"/>
+        <path d="M130 88 L137 95 L152 80"
+              stroke="#fff" stroke-width="4" stroke-linecap="round"
+              stroke-linejoin="round" fill="none"
+              class="ms-draw"/>
+      </g>
+    </g>
+    <g class="ms-float" style="animation-delay:.6s;">
+      <path d="M95 118 L95 138 M85 128 L95 138 L105 128"
+            stroke="#0f6cff" stroke-width="2.5" stroke-linecap="round"
+            fill="none" stroke-linejoin="round"/>
+      <path d="M125 118 L125 138 M115 128 L125 138 L135 128"
+            stroke="#0f6cff" stroke-width="2.5" stroke-linecap="round"
+            fill="none" stroke-linejoin="round"/>
+    </g>
+    <g class="ms-bob" style="animation-delay:1s;">
+      <g transform="translate(66, 152)">
+        <rect x="0" y="0" width="26" height="14" rx="7" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+        <line x1="13" y1="0" x2="13" y2="14" stroke="#0f6cff" stroke-width="2"/>
+      </g>
+      <g transform="translate(98, 152)">
+        <rect x="0" y="0" width="26" height="14" rx="7" fill="#e7f9f1" stroke="#1a9e6e" stroke-width="2"/>
+        <line x1="13" y1="0" x2="13" y2="14" stroke="#1a9e6e" stroke-width="2"/>
+      </g>
+      <g transform="translate(130, 152)">
+        <rect x="0" y="0" width="26" height="14" rx="7" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2"/>
+        <line x1="13" y1="0" x2="13" y2="14" stroke="#0f6cff" stroke-width="2"/>
+      </g>
+    </g>
+  </svg>
+
+  {% else %}
+  <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="110" cy="90" r="60" fill="#e8f1fe" stroke="#0f6cff" stroke-width="2.5"/>
+    <text x="110" y="105" text-anchor="middle" font-size="48" font-weight="700" fill="#0f6cff">?</text>
+  </svg>
+  {% endif %}
+</div>
+
+<h1 class="ob-module-name">{{ module.name }}</h1>
+<p class="ob-module-tagline">{{ module.tagline }}</p>
+
+{% if module.description %}
+<p class="ob-module-tagline" style="margin-bottom:24px;">{{ module.description }}</p>
+{% endif %}
+
+<p class="ob-module-section-label">What you get</p>
+<ul class="ob-module-features">
+  {% if module.slug == 'lab' %}
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Sample intake</strong> — record every sample with who, what, and when</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Test tracking</strong> — status from received to resulted</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Results inbox</strong> — attach reports, flag abnormal values</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Clinician handoff</strong> — a clean referral trail</span></li>
+  {% elif module.slug == 'masscare' %}
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Campaigns</strong> — organize screenings, vaccinations, outreach</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Participant enrolment</strong> — sign people up without paper forms</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Outcome tracking</strong> — see who was screened, what was found</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Community reports</strong> — summarize your impact for funders</span></li>
+  {% elif module.slug == 'neverexpire' %}
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>FEFO suggestions</strong> — always sell the soonest-expiring stock first</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Auto expiry status</strong> — expired items quietly leave the POS</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Configurable alerts</strong> — warn 3 months, 1 month, 1 week out</span></li>
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span><strong>Write-off tracking</strong> — see what expired and why</span></li>
+  {% else %}
+    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span>Includes all standard features</span></li>
+  {% endif %}
+</ul>
