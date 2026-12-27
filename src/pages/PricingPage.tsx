@@ -99,7 +99,7 @@ export function PricingPage() {
                     <p className="mt-1 text-[15px] text-muted">{p.blurb}</p>
                     <p className="tabular mt-8 text-[44px] leading-none tracking-[-0.03em]">
                       {price === null ? pricing.custom : price === 0 ? 'Free' : money0(price)}
-                      {price !== null && <span className="text-[16px] text-muted">{price === 0 ? ' forever' : pricing.perMonth}</span>}
+                      {price !== null && price > 0 && <span className="text-[16px] text-muted">{pricing.perMonth}</span>}
                     </p>
                     <p className="mt-2 text-[14px] text-muted">{pricing.branchNote(p.branches)}</p>
                     <ButtonLink href={p.href} variant={p.featured ? 'primary' : 'secondary'} block className="mt-8">
@@ -153,7 +153,7 @@ export function PricingPage() {
               <p className="mt-6 text-[14px] text-muted">{renderBrand(pricing.calculator.result)}</p>
               <p className="tabular mt-1 text-[44px] leading-none tracking-[-0.03em]" aria-live="polite">
                 {best.cost.total === 0 ? 'Free' : money(best.cost.total)}
-                <span className="text-[16px] text-muted">{best.cost.total === 0 ? ' forever' : pricing.perMonth}</span>
+                {best.cost.total > 0 && <span className="text-[16px] text-muted">{pricing.perMonth}</span>}
               </p>
               <dl className="mt-6 space-y-2 border-t border-line pt-5 text-[14px]">
                 {[
