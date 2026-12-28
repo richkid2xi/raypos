@@ -37,8 +37,12 @@ const routes: Route[] = [
   { path: '/docs', render: () => <DocsPage /> },
   { path: '/changelog', render: () => <ChangelogPage /> },
   { path: '/dashboard', render: () => <DashboardPage />, chrome: false },
+  { path: '/dashboard/pos', render: () => <DashboardPage />, chrome: false },
+  { path: '/dashboard/cashier', render: () => <DashboardPage />, chrome: false },
+  { path: '/dashboard/orders', render: () => <DashboardPage />, chrome: false },
   { path: '/dashboard/customers', render: () => <DashboardPage />, chrome: false },
   { path: '/dashboard/meters', render: () => <DashboardPage />, chrome: false },
+  { path: '/dashboard/settings', render: () => <DashboardPage />, chrome: false },
   { path: '/styleguide', render: () => <StyleGuide /> },
 ]
 
