@@ -1,0 +1,188 @@
+@import 'tailwindcss';
+
+/*
+  RayPos workspace. Dark theme: matte obsidian canvas, elevated chrome,
+  soft surface depth with hairline borders, blue accent. Light theme keeps the
+  landing palette. Every rule is scoped under `.rp-workspace`.
+*/
+@theme {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-display: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-primary: #0f6cff;
+  --color-accent-ink: #ffffff;
+  --color-soft: var(--surface-soft);
+  --color-tint: var(--surface-tint);
+  --color-chrome: var(--surface-chrome);
+  --color-raise: var(--surface-raise);
+  --color-hover: var(--surface-hover);
+  --color-faintline: var(--surface-faintline);
+  --color-positive: var(--text-positive);
+  --color-positive-soft: var(--surface-positive);
+  --color-caution: var(--text-caution);
+  --color-caution-soft: var(--surface-caution);
+  --color-negative: var(--text-negative);
+  --color-negative-soft: var(--surface-negative);
+  --color-violet: var(--text-violet);
+  --color-violet-soft: var(--surface-violet);
+  --animate-arrive: arrive 190ms cubic-bezier(.2,.75,.25,1) both;
+  --animate-drawer-in: drawer-in 210ms cubic-bezier(.2,.75,.25,1) both;
+  --animate-tick: tick-in 190ms cubic-bezier(.2,.75,.25,1) both;
+  --animate-skeleton: skeleton 950ms ease-in-out infinite alternate;
+  --animate-live: live-pulse 2.4s ease-out infinite;
+  --animate-shake: shake 360ms ease-out;
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes tick-in {
+  from { opacity: .7; transform: translateY(2px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes skeleton {
+  from { opacity: .62; }
+  to { opacity: 1; }
+}
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0.5); }
+  70% { box-shadow: 0 0 0 5px rgb(52 211 153 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(52 211 153 / 0); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@layer base {
+  .rp-workspace {
+    /* Light theme tokens. */
+    --surface-page: #f4f4f0;
+    --surface-chrome: #ffffff;
+    --surface-panel: #ffffff;
+    --surface-soft: #f7f7f3;
+    --surface-raise: #ebebe5;
+    --surface-hover: rgb(16 18 16 / 0.03);
+    --surface-line: #e2e2da;
+    --surface-faintline: rgb(16 18 16 / 0.05);
+    --surface-tint: rgb(15 108 255 / 0.1);
+    --text-ink: #101210;
+    --text-muted: #5b615c;
+    --text-accent: #0f6cff;
+    --color-primary: #0f6cff;
+    --color-accent-ink: #ffffff;
+    --text-positive: #157a4f;
+    --surface-positive: rgb(21 122 79 / 0.1);
+    --text-caution: #8a5a00;
+    --surface-caution: rgb(138 90 0 / 0.1);
+    --text-negative: #b3261e;
+    --surface-negative: rgb(179 38 30 / 0.09);
+    --text-violet: #5145cd;
+    --surface-violet: rgb(81 69 205 / 0.09);
+    --font-display: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --color-page: var(--surface-page);
+    --color-panel: var(--surface-panel);
+    --color-chrome: var(--surface-chrome);
+    --color-soft: var(--surface-soft);
+    --color-raise: var(--surface-raise);
+    --color-hover: var(--surface-hover);
+    --color-line: var(--surface-line);
+    --color-faintline: var(--surface-faintline);
+    --color-tint: var(--surface-tint);
+    --color-ink: var(--text-ink);
+    --color-muted: var(--text-muted);
+    --color-accent: var(--text-accent);
+    --color-positive: var(--text-positive);
+    --color-positive-soft: var(--surface-positive);
+    --color-caution: var(--text-caution);
+    --color-caution-soft: var(--surface-caution);
+    --color-negative: var(--text-negative);
+    --color-negative-soft: var(--surface-negative);
+    --color-violet: var(--text-violet);
+    --color-violet-soft: var(--surface-violet);
+  }
+  .rp-workspace[data-theme='dark'] {
+    color-scheme: dark;
+    --surface-page: #090b0e;
+    --surface-chrome: #0d1015;
+    --surface-panel: #11151b;
+    --surface-soft: #161b23;
+    --surface-raise: #1c222d;
+    --surface-hover: rgb(255 255 255 / 0.025);
+    --surface-line: rgb(255 255 255 / 0.06);
+    --surface-faintline: rgb(255 255 255 / 0.04);
+    --surface-tint: rgb(59 130 246 / 0.1);
+    --text-ink: #f1f4f8;
+    --text-muted: #8b95a5;
+    --text-accent: #60a5fa;
+    --color-primary: #2563eb;
+    --color-accent-ink: #ffffff;
+    --text-positive: #7fd3a4;
+    --surface-positive: rgb(127 211 164 / 0.1);
+    --text-caution: #e6c07a;
+    --surface-caution: rgb(230 192 122 / 0.1);
+    --text-negative: #f08f86;
+    --surface-negative: rgb(240 143 134 / 0.1);
+    --text-violet: #a5b4fc;
+    --surface-violet: rgb(129 140 248 / 0.12);
+  }
+  .rp-workspace strong,
+  .rp-workspace b {
+    font-weight: 600;
+  }
+  .rp-workspace * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-muted) 35%, var(--surface-panel)) transparent;
+  }
+  .rp-workspace button:not(:disabled),
+  .rp-workspace select { cursor: pointer; }
+  .rp-workspace button {
+    transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out;
+  }
+  .rp-workspace button:active:not(:disabled) { transform: scale(0.98); }
+  .rp-workspace :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .rp-workspace :where(input:not([type='checkbox']):not([type='radio']), select, textarea):focus-visible {
+    outline: none;
+    border-color: var(--text-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-accent) 24%, transparent);
+  }
+  .rp-workspace dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-workspace *,
+  .rp-workspace *::before,
+  .rp-workspace *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 639px) {
+  .rp-workspace input:not([type='checkbox']):not([type='radio']),
+  .rp-workspace textarea { font-size: 16px; }
+}
+
+@media print {
+  .rp-workspace * { visibility: hidden; }
+  .rp-workspace [data-print],
+  .rp-workspace [data-print] * { visibility: visible; }
+  .rp-workspace [data-print] { --text-muted: #5b615c; --text-ink: #101210; position: fixed; inset: 0; background: white; color: #101210; padding: 24px; }
+  dialog[open] { animation: none; transform: none; }
+  dialog { overflow: visible !important; }
+}
