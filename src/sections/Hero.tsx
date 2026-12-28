@@ -53,11 +53,11 @@ export function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.15, ease }}
-            className="@container relative overflow-hidden rounded-frame bg-[#0e231c] shadow-float"
+            className="@container relative overflow-hidden rounded-frame bg-[#0a1f38] shadow-float"
           >
             <img src={images.heroWaves} alt="" aria-hidden className="absolute inset-0 size-full object-cover animate-drift" fetchPriority="high" />
             <div className="grain pointer-events-none absolute inset-0 opacity-30" aria-hidden />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_65%_at_50%_45%,rgb(0_0_0/0.42),rgb(4_16_12/0.72))]" aria-hidden />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_65%_at_50%_45%,rgb(0_0_0/0.42),rgb(10_31_56/0.72))]" aria-hidden />
             <div className="relative px-3 py-8 sm:p-[5.3%]">
               <HeroCard feature={shown} />
             </div>

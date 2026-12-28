@@ -10,7 +10,7 @@ export function Cta() {
     <section aria-labelledby="cta-title" className="pb-24 pt-12">
       <Container>
         <Reveal>
-          <div className="relative overflow-hidden rounded-frame bg-[#0e231c] px-6 py-20 text-[#f4f4f4] sm:px-14 sm:py-28">
+          <div className="relative overflow-hidden rounded-frame bg-[#0a1f38] px-6 py-20 text-[#f4f4f4] sm:px-14 sm:py-28">
             <img src={images.ctaWaves} alt="" aria-hidden loading="lazy" className="absolute inset-0 size-full object-cover opacity-90" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/15" aria-hidden />
             <div className="relative max-w-[560px]">
