@@ -1,6 +1,6 @@
 <div align="center">
 
-# Ray<span style="color:#0e8a5e">P</span>os — Landing Page
+# Ray<span style="color:#0f6cff">P</span>os — Landing Page
 
 **Pharmacy inventory and POS, in one calm system.**  
 Built in Ghana for community pharmacies, clinics, and chemist shops.
@@ -10,8 +10,8 @@ Built in Ghana for community pharmacies, clinics, and chemist shops.
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-Hono-F38020?style=flat-square&logo=cloudflare&logoColor=white)
-![Status](https://img.shields.io/badge/Branch-landing--page-0e8a5e?style=flat-square)
-![Pricing](https://img.shields.io/badge/Pricing-Free-0e8a5e?style=flat-square)
+![Status](https://img.shields.io/badge/Branch-landing--page-0f6cff?style=flat-square)
+![Pricing](https://img.shields.io/badge/Pricing-Free-0f6cff?style=flat-square)
 
 </div>
 

@@ -3,7 +3,7 @@
 /*
   RayPos design tokens. The palette flips between dark (default) and light
   with `data-theme` on <html>: every colour below is a CSS variable, so the
-  same utilities work in both themes. One calm jade accent marks the brand
+  same utilities work in both themes. One calm blue accent marks the brand
   and "good stock" states; everything else is ink and grey. `muted` and
   `faint` pass AA on every surface in both themes. Everything rounded is a
   squircle (global rule below), so radii run a step larger than a plain
@@ -27,9 +27,9 @@
   --color-silver: #bdbdbd;
   --color-paper: #ffffff;
   --color-on-paper: #0b0b0b;
-  --color-accent: #7fe0b4;
-  --color-accent-ink: #06251a;
-  --color-accent-bg: rgb(127 224 180 / 0.12);
+  --color-accent: #6ea8ff;
+  --color-accent-ink: #0a1f38;
+  --color-accent-bg: rgb(110 168 255 / 0.12);
   --color-glass: rgb(13 16 14 / 0.62);
   --color-success: #7fd3a4;
   --color-success-bg: rgb(127 211 164 / 0.1);
@@ -114,9 +114,9 @@ html[data-theme='light'] {
   --color-silver: #757b76;
   --color-paper: #11130f;
   --color-on-paper: #ffffff;
-  --color-accent: #0e8a5e;
+  --color-accent: #0f6cff;
   --color-accent-ink: #ffffff;
-  --color-accent-bg: rgb(14 138 94 / 0.1);
+  --color-accent-bg: rgb(15 108 255 / 0.1);
   --color-glass: rgb(255 255 255 / 0.72);
   --color-success: #157a4f;
   --color-success-bg: rgb(21 122 79 / 0.1);
@@ -183,7 +183,7 @@ html[data-theme='light'] {
   input[type='number'] {
     -moz-appearance: textfield;
   }
-  /* Logo mark: mint on dark pages, deep green on light pages. */
+  /* Logo mark: light blue on dark pages, deep blue on light pages. */
   .logo-mark-dark {
     display: block;
   }
@@ -280,7 +280,7 @@ html[data-theme='light'] {
   box-shadow: var(--shadow-focus);
 }
 
-/* Custom themed scrollbar matching dark and light modes, with logo green on hover. */
+/* Custom themed scrollbar matching dark and light modes, with logo blue on hover. */
 *::-webkit-scrollbar {
   width: 10px;
   height: 10px;

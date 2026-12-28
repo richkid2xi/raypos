@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { cx } from '../lib/cx'
 
 /**
- * The RayPos mark: three slanted green strokes. Two raster variants keep it
- * readable in both themes: a mint version for dark pages and the deep green
+ * The RayPos mark: three slanted blue strokes. Two raster variants keep it
+ * readable in both themes: a light blue version for dark pages and the deep blue
  * version for light pages. `styles.css` swaps them on `data-theme`.
  */
 export function LogoMark({ className }: { className?: string }) {
@@ -16,7 +16,7 @@ export function LogoMark({ className }: { className?: string }) {
   )
 }
 
-/** Wordmark with the logo green "P" that adapts to dark and light themes via `text-accent`. */
+/** Wordmark with the logo blue "P" that adapts to dark and light themes via `text-accent`. */
 export function BrandName() {
   return (
     <>
@@ -25,7 +25,7 @@ export function BrandName() {
   )
 }
 
-/** Highlights every `RayPos` occurrence inside a plain string with the green "P". */
+/** Highlights every `RayPos` occurrence inside a plain string with the blue "P". */
 export function renderBrand(text: string): ReactNode {
   if (!text.includes('RayPos')) return text
   const parts = text.split('RayPos')
