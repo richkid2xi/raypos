@@ -663,7 +663,7 @@
         <i class="bi bi-receipt"></i><span class="rp-sb__text">Orders</span>
       </a>
 
-      {% if user.is_authenticated and user.profile.is_Admin %}
+      {% if request.membership and request.membership.is_admin %}
 
       <div class="rp-sb__label"><span>Management</span></div>
 

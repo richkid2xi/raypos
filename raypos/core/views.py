@@ -54,10 +54,14 @@ def get_base_context(request):
 
 
 def _catalog_admin(request):
-    return (
-        request.user.is_authenticated
-        and getattr(getattr(request.user, 'profile', None), 'is_Admin', False)
-    )
+    """
+    True if the caller is an admin of the *current workspace*.
+
+    Uses `request.membership.is_admin` — the per-workspace flag — not the
+    legacy global `Profile.is_Admin`.
+    """
+    membership = getattr(request, 'membership', None)
+    return bool(membership and membership.is_admin)
 
 
 # ---------------------------------------------------------------------------
@@ -82,13 +86,17 @@ def pos(request: HttpRequest) -> HttpResponse:
     about_to_expire_ids = []
 
     if ws is not None:
+        # Show the full active catalogue for this workspace, including
+        # products this pharmacy has not stocked yet. `stock_quantity`
+        # will be None for unstocked products; the template renders them
+        # as "Not stocked" and disables the Add button.
         products_qs = (
             Product.objects
             .annotate(
                 stock_quantity=_stock_subquery(ws, 'quantity'),
                 stock_price=_stock_subquery(ws, 'price'),
             )
-            .filter(status='Active', stock_quantity__gt=0)
+            .filter(status='Active')
             .only('id', 'name', 'expiration', 'category', 'form', 'status')
             .order_by('name')
         )
@@ -272,10 +280,24 @@ def delete_held_order(request: HttpRequest, order_id: int) -> HttpResponse:
 
 @login_required
 def search_products(request):
+    """
+    DataTables server-side source for the POS product table.
+
+    Returns the *full active catalogue* for the caller's workspace, with
+    per-workspace stock/price annotations. Unstocked products come back
+    with `quantity: 0` and `stocked: false` — the POS renders them as
+    "Not stocked" and disables the Add button.
+
+    Also returns `recordsTotal` / `recordsFiltered` so DataTables's
+    counter works, and an `about_to_expire` flag per row so the expiry
+    styling can fire client-side.
+    """
     term = request.GET.get('term', '').strip()
     ws = getattr(request, 'workspace', None)
     if ws is None:
-        return JsonResponse({'data': []})
+        return JsonResponse({'data': [], 'recordsTotal': 0, 'recordsFiltered': 0})
+
+    three_months_later = (timezone.now().date() + relativedelta(months=3))
 
     qs = (
         Product.objects
@@ -283,23 +305,43 @@ def search_products(request):
             stock_quantity=_stock_subquery(ws, 'quantity'),
             stock_price=_stock_subquery(ws, 'price'),
         )
-        .filter(status='Active', stock_quantity__gt=0)
+        .filter(status='Active')
     )
     if term:
-        qs = qs.filter(Q(name__icontains=term) | Q(category__icontains=term))
-    products = qs.order_by('name')[:700]
+        qs = qs.filter(
+            Q(name__icontains=term)
+            | Q(category__icontains=term)
+            | Q(form__icontains=term)
+        )
+    qs = qs.order_by('name')
+    total_count = qs.count()
+    products = qs[:700]
 
-    data = [{
-        'id': p.id,
-        'name': p.name,
-        'category': p.category,
-        'form': p.form,
-        'price': float(p.stock_price or 0),
-        'quantity': p.stock_quantity,
-        'status': p.status,
-        'expiration': p.expiration.strftime('%b %d, %Y') if p.expiration else 'N/A',
-    } for p in products]
-    return JsonResponse({'data': data})
+    data = []
+    for p in products:
+        stock_quantity = p.stock_quantity  # None if no WorkspaceStock row
+        stocked = stock_quantity is not None
+        data.append({
+            'id': p.id,
+            'name': p.name,
+            'category': p.category,
+            'form': p.form,
+            'price': float(p.stock_price or 0),
+            'quantity': stock_quantity if stock_quantity is not None else 0,
+            'stocked': stocked,
+            'status': p.status,
+            'expiration': p.expiration.strftime('%b %d, %Y') if p.expiration else 'N/A',
+            'about_to_expire': bool(
+                p.expiration
+                and p.expiration < three_months_later
+                and p.status != 'Expired'
+            ),
+        })
+    return JsonResponse({
+        'data': data,
+        'recordsTotal': total_count,
+        'recordsFiltered': total_count,
+    })
 
 
 @login_required(login_url='user-login')
@@ -731,13 +773,14 @@ def order(request: HttpRequest) -> HttpResponse:
     monthly_revenue = round(monthly_orders.aggregate(total=Sum('total_amount'))['total'] or 0, 2)
     average_order_value = round(today_orders.aggregate(avg=Avg('total_amount'))['avg'] or 0, 2)
 
+    ws = getattr(request, 'workspace', None)
     recent_sales = OrderItem.objects.filter(
-        order__workspace=request.workspace, order__created_at=today,
+        order__workspace=ws, order__created_at=today,
     ).select_related('product', 'order').order_by('-id')[:10]
 
     top_products = Product.objects.filter(
         items__order__created_at=today,
-        items__order__workspace=request.workspace,
+        items__order__workspace=ws,
     ).annotate(total_sold=Sum('items__quantity')).order_by('-total_sold')[:5]
 
     base_context = get_base_context(request)
@@ -884,9 +927,16 @@ def add_to_cart(request, product_id):
 
     cart = Cart(request)
     product = get_object_or_404(Product, id=product_id)
-    stock = get_workspace_stock(request.workspace, product)
-    if not stock or stock.quantity <= 0 or product.status == 'Expired':
-        messages.error(request, f'{product.name} is not available.')
+    ws = getattr(request, 'workspace', None)
+    stock = get_workspace_stock(ws, product)
+    if product.status == 'Expired':
+        messages.error(request, f'{product.name} is expired and cannot be sold.')
+        return redirect('pos')
+    if stock is None:
+        messages.error(request, f'{product.name} is not stocked at this pharmacy.')
+        return redirect('pos')
+    if stock.quantity <= 0:
+        messages.error(request, f'{product.name} is out of stock.')
         return redirect('pos')
 
     if str(product.id) in cart.cart:
@@ -925,7 +975,8 @@ def update_cart_quantity(request: HttpRequest, product_id: int) -> HttpResponse:
     if request.method == 'POST':
         cart = Cart(request)
         product = get_object_or_404(Product, id=product_id)
-        stock = get_workspace_stock(request.workspace, product)
+        ws = getattr(request, 'workspace', None)
+        stock = get_workspace_stock(ws, product)
         max_available = stock.quantity if stock else 0
         try:
             quantity = int(request.POST.get('quantity'))
@@ -961,10 +1012,11 @@ def financial_report(request: HttpRequest) -> HttpResponse:
         start_date = today - timedelta(days=30)
         end_date = today
 
+    ws = getattr(request, 'workspace', None)
     scoped_orders = scope_qs(Order.objects.all(), request)
     scoped_stock = (
-        WorkspaceStock.objects.filter(workspace=request.workspace)
-        if request.workspace else WorkspaceStock.objects.none()
+        WorkspaceStock.objects.filter(workspace=ws)
+        if ws else WorkspaceStock.objects.none()
     )
 
     daily_revenue = scoped_orders.filter(
@@ -995,7 +1047,7 @@ def financial_report(request: HttpRequest) -> HttpResponse:
             Value(0, output_field=DecimalField(max_digits=10, decimal_places=2)),
         ),
     ).filter(
-        items__order__workspace=request.workspace,
+        items__order__workspace=ws,
         total_sold__gt=0,
     ).order_by('-total_sold')[:10]
 

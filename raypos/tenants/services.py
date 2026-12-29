@@ -11,7 +11,7 @@ from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Module, Workspace, WorkspaceModule
+from .models import Membership, Module, Workspace, WorkspaceModule
 
 
 # How long a demo workspace lives before prune_demo_workspaces will
@@ -26,7 +26,8 @@ def _customers_group():
 
 def create_workspace_from_user(user, *, name, slug, is_demo=False):
     """
-    Create a Workspace for `user` and enable the core modules.
+    Create a Workspace for `user`, make them its owner, and enable the
+    core modules.
 
     Caller is responsible for creating the User first (via the same
     CreateUserForm used by user.register) so the Profile signal fires and
@@ -39,6 +40,13 @@ def create_workspace_from_user(user, *, name, slug, is_demo=False):
             name=name,
             slug=slug,
             is_demo=is_demo,
+        )
+        Membership.objects.create(
+            user=user,
+            workspace=ws,
+            role=Membership.ROLE_OWNER,
+            is_admin=True,
+            is_active=True,
         )
         # Always enable core modules (Retail).
         for m in Module.objects.filter(is_core=True):
@@ -102,6 +110,13 @@ def create_demo_workspace():
             is_demo=True,
             demo_expires_at=timezone.now() + timedelta(days=DEMO_TTL_DAYS),
         )
+        Membership.objects.create(
+            user=user,
+            workspace=ws,
+            role=Membership.ROLE_OWNER,
+            is_admin=True,
+            is_active=True,
+        )
         # Demo enables every module so the visitor can see the whole ecosystem.
         for m in Module.objects.all():
             WorkspaceModule.objects.get_or_create(
@@ -144,10 +159,10 @@ def prune_demo_data(workspace):
             name__startswith='DEMO — ',
         ).delete()
 
-        # Cascade: WorkspaceModule, Workspace, Profile (via signal), User.
+        # Cascade: Membership (via workspace FK), WorkspaceModule,
+        # Workspace, Profile (via signal on User delete), User.
         workspace.delete()
         owner.delete()
-
 
 
 # ---------------------------------------------------------------------------

@@ -27,7 +27,12 @@ class Module(models.Model):
 
 class Workspace(models.Model):
     """
-    A tenant. Exactly one per user.
+    A tenant (a pharmacy).
+
+    `owner` is the user who created the workspace and is responsible for
+    billing / deletion. Ownership is *not* the only way to belong to a
+    workspace — staff are attached via Membership rows. A user may own
+    more than one workspace.
 
     `is_demo=True` marks the sample-data sandbox created by the "Try the demo"
     CTA on the marketing site. Demo workspaces are pruned by
@@ -36,10 +41,11 @@ class Workspace(models.Model):
     """
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=80, unique=True)
-    owner = models.OneToOneField(
+    owner = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='workspace',
+        related_name='owned_workspaces',
+        db_index=True,
     )
     is_demo = models.BooleanField(default=False, db_index=True)
     demo_expires_at = models.DateTimeField(null=True, blank=True)
@@ -51,6 +57,64 @@ class Workspace(models.Model):
     def __str__(self):
         suffix = ' (demo)' if self.is_demo else ''
         return f'{self.name}{suffix}'
+
+
+class Membership(models.Model):
+    """
+    A user's membership in a workspace.
+
+    This is the source of truth for "which pharmacy does this user belong
+    to" and "what can they do there". A user may have many memberships;
+    a workspace may have many members.
+
+    `role` is the coarse-grained label. `is_admin` is a denormalised flag
+    kept in sync with `role in ('owner', 'admin')` so the many places that
+    check `request.membership.is_admin` stay cheap and readable.
+    """
+    ROLE_OWNER = 'owner'
+    ROLE_ADMIN = 'admin'
+    ROLE_CASHIER = 'cashier'
+    ROLE_VIEWER = 'viewer'
+    ROLE_CHOICES = [
+        (ROLE_OWNER, 'Owner'),
+        (ROLE_ADMIN, 'Admin'),
+        (ROLE_CASHIER, 'Cashier'),
+        (ROLE_VIEWER, 'Viewer'),
+    ]
+    ADMIN_ROLES = {ROLE_OWNER, ROLE_ADMIN}
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='memberships',
+        db_index=True,
+    )
+    workspace = models.ForeignKey(
+        Workspace,
+        on_delete=models.CASCADE,
+        related_name='memberships',
+        db_index=True,
+    )
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_CASHIER)
+    is_admin = models.BooleanField(default=False, db_index=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('user', 'workspace')]
+        indexes = [
+            models.Index(fields=['workspace', 'is_active']),
+            models.Index(fields=['user', 'is_active']),
+        ]
+        ordering = ['-joined_at']
+
+    def __str__(self):
+        return f'{self.user.username} · {self.workspace.slug} · {self.role}'
+
+    def save(self, *args, **kwargs):
+        # Keep is_admin in sync with role.
+        self.is_admin = self.role in self.ADMIN_ROLES
+        super().save(*args, **kwargs)
 
 
 class WorkspaceModule(models.Model):
