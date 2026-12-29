@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /dashboard
+Disallow: /demo
 Disallow: /styleguide
 
 Sitemap: https://raypos.com.gh/sitemap.xml

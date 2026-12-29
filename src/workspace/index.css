@@ -26,6 +26,7 @@
   --color-violet: var(--text-violet);
   --color-violet-soft: var(--surface-violet);
   --animate-arrive: arrive 190ms cubic-bezier(.2,.75,.25,1) both;
+  --animate-drop: drop 190ms cubic-bezier(.2,.75,.25,1) both;
   --animate-drawer-in: drawer-in 210ms cubic-bezier(.2,.75,.25,1) both;
   --animate-tick: tick-in 190ms cubic-bezier(.2,.75,.25,1) both;
   --animate-skeleton: skeleton 950ms ease-in-out infinite alternate;
@@ -35,6 +36,10 @@
 
 @keyframes arrive {
   from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes drop {
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes drawer-in {

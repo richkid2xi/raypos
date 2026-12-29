@@ -5,6 +5,7 @@ import { permissions, canTakePayment } from './permissions'
 import { AnimatedValue, Dropdown, RefreshSkeleton, WorkspaceDrawer } from './workspace-ui'
 import AuthScreen, { type AuthView } from './AuthScreen'
 import { demoAuth, demoCredentials, staffEmail, type DemoSession } from './mock/auth'
+import { clearSession, dashboardHref, demoHref, landingHref, readSession, saveSession } from '../lib/session'
 
 const icons = {
   pos: <><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M9 9h6m-3-3v6"/></>,
@@ -160,10 +161,13 @@ function Lines({ lines }: { lines: Line[] }) {
     return <li key={line.id} className="flex items-start justify-between gap-3 py-2.5 text-sm"><span className="min-w-0"><strong className="block font-medium break-words text-ink">{m.name}</strong><span className="mt-0.5 block text-xs text-muted tabular-nums">{m.strength} × {line.qty}</span></span><strong className="shrink-0 font-medium tabular-nums">{money(m.price * line.qty)}</strong></li>
   })}</ul>
 }
-export default function App() {
+export default function App({ demo = false }: { demo?: boolean }) {
   const [view, setView] = useState<View>('POS')
-  const [authView, setAuthView] = useState<AuthView | null>(null)
-  const [session, setSession] = useState<DemoSession | null>(null)
+  const [authView, setAuthView] = useState<AuthView | null>(() => {
+    if (demo || readSession()) return null
+    return new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'login'
+  })
+  const [session, setSession] = useState<DemoSession | null>(() => (demo ? null : readSession()))
   const [wideScreen, setWideScreen] = useState(() => window.matchMedia('(min-width: 1280px)').matches)
   const [compactHeader, setCompactHeader] = useState(() => window.matchMedia('(max-width: 479px)').matches)
   const [mobileNav, setMobileNav] = useState(() => window.matchMedia('(max-width: 639px)').matches)
@@ -565,8 +569,11 @@ export default function App() {
     }, 470)
   }
   if (authView) return <div data-theme={dark ? 'dark' : 'light'} className="rp-workspace"><AuthScreen view={authView} onNavigate={setAuthView} onSession={identity => {
-    setSession(identity); setUser(identity.staffId); setView('POS'); setAuthView(null); notify(`Signed in as ${identity.name}.`)
-  }} onGuest={() => { setSession(null); setUser(defaultStaffId); setView('POS'); setAuthView(null) }}/></div>
+    saveSession(identity); setSession(identity); setUser(identity.staffId); setView('POS'); setAuthView(null); notify(`Signed in as ${identity.name}.`)
+  }} onGuest={() => {
+    if (!demo) { window.location.assign(demoHref()); return }
+    setSession(null); setUser(defaultStaffId); setView('POS'); setAuthView(null)
+  }}/></div>
 
   return <div data-theme={dark ? 'dark' : 'light'} className="rp-workspace h-dvh overflow-hidden bg-page pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-sm text-ink">
     {navOpen && <div className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] sm:hidden" aria-hidden="true" onClick={() => setNavOpen(false)}/>}
@@ -583,7 +590,7 @@ export default function App() {
       </div>
       <div className="shrink-0 space-y-0.5 border-t border-line p-2.5">
         <button type="button" onClick={() => setSidebarPreference(!expanded)} aria-expanded={expanded} aria-controls="workspace-sidebar" title={expanded ? 'Collapse sidebar' : 'Expand sidebar'} aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'} className={`hidden min-h-10 w-full items-center gap-2.5 overflow-hidden rounded-xl text-xs font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink sm:flex ${labels ? 'px-2' : 'justify-center px-0'}`}><span className="grid size-5 shrink-0 place-items-center"><span className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}><Icon name="sidebar" size={17}/></span></span>{labels && <span className="animate-arrive">Collapse sidebar</span>}</button>
-        <button onClick={() => { setNavOpen(false); start('demo') }} title="Demo controls" aria-label="Demo controls" className={`flex min-h-9 w-full items-center gap-2 overflow-hidden rounded-xl text-left text-xs font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink ${labels ? 'px-2' : 'min-h-10 justify-center px-0'}`}><span className="grid size-5 shrink-0 place-items-center"><Icon name="demo" size={16}/></span>{labels && <><span className="animate-arrive">Demo controls</span><span className="ml-auto opacity-60"><Icon name="right" size={14}/></span></>}</button>
+        {demo && <button onClick={() => { setNavOpen(false); start('demo') }} title="Demo controls" aria-label="Demo controls" className={`flex min-h-9 w-full items-center gap-2 overflow-hidden rounded-xl text-left text-xs font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink ${labels ? 'px-2' : 'min-h-10 justify-center px-0'}`}><span className="grid size-5 shrink-0 place-items-center"><Icon name="demo" size={16}/></span>{labels && <><span className="animate-arrive">Demo controls</span><span className="ml-auto opacity-60"><Icon name="right" size={14}/></span></>}</button>}
       </div>
     </aside>
     <div className={`flex h-full min-w-0 flex-col transition-[padding-left] duration-200 ease-out ${expanded ? 'sm:pl-[194px]' : 'sm:pl-[64px]'}`}>
@@ -599,11 +606,15 @@ export default function App() {
           <button onClick={() => start('shift')} title={shift ? 'Manage open shift' : 'Open shift'} className="hidden min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink min-[480px]:flex"><span className={`size-2 rounded-full ${overnight ? 'bg-caution' : shift ? 'bg-positive motion-safe:animate-live' : 'bg-muted'}`}/><span className="hidden md:inline">{overnight ? 'Overnight shift' : shift ? 'Shift open' : shiftsOn ? 'Shift closed' : 'Shifts off'}</span><span className="md:hidden"><Icon name="clock" size={17}/></span></button>
           <button className={`${iconButton} !hidden min-[480px]:!inline-grid`} title={dark ? 'Light mode' : 'Dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} onClick={() => setDark(value => !value)}><Icon name={dark ? 'sun' : 'moon'}/></button>
           <button className={`${iconButton} relative !hidden min-[480px]:!inline-grid`} aria-label={myNotices.length ? `Notifications, ${myNotices.length} new` : 'Notifications'} title="Notifications" onClick={() => start('notifications')}><Icon name="bell"/>{(waiting.length > 0 || alertCount > 0 || myNotices.length > 0) && <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary ring-2 ring-panel"/>}</button>
-          <Dropdown label={`Account menu for ${profileName}`} trigger={<span className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-xs font-medium text-accent">{initial(profileName).slice(0, 2)}</span><span className="hidden max-w-[145px] truncate lg:block">{profileName}</span></span>} options={[...(compactHeader ? [{ value: 'shift', label: 'Manage shift' }, { value: 'notifications', label: 'Notifications' }, { value: 'theme', label: dark ? 'Light mode' : 'Dark mode' }] : []), { value: 'demo', label: 'Demo controls' }, ...(session ? [{ value: 'logout', label: 'Sign out' }] : [{ value: 'login', label: 'Sign in' }, { value: 'signup', label: 'Create an account' }])]} onChange={action => {
+          <Dropdown label={`Account menu for ${profileName}`} trigger={<span className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-xs font-medium text-accent">{initial(profileName).slice(0, 2)}</span><span className="hidden max-w-[145px] truncate lg:block">{profileName}</span></span>} options={[...(compactHeader ? [{ value: 'shift', label: 'Manage shift' }, { value: 'notifications', label: 'Notifications' }, { value: 'theme', label: dark ? 'Light mode' : 'Dark mode' }] : []), ...(demo ? [{ value: 'demo', label: 'Demo controls' }] : []), ...(session ? [{ value: 'logout', label: 'Sign out' }] : [{ value: 'login', label: 'Sign in' }, { value: 'signup', label: 'Create an account' }])]} onChange={action => {
             if (action === 'demo') start('demo')
             else if (action === 'shift' || action === 'notifications') start(action)
             else if (action === 'theme') setDark(value => !value)
-            else if (action === 'logout') { setSession(null); openAuth('login') }
+            else if (action === 'logout') {
+              clearSession()
+              if (demo) { setSession(null); openAuth('login') }
+              else window.location.assign(landingHref('/'))
+            }
             else openAuth(action as AuthView)
           }}/>
         </div>
@@ -611,6 +622,11 @@ export default function App() {
       <div className="@container/workspace relative min-h-0 flex-1 overflow-hidden">
       <div key={view} inert={dialog === 'details' || refreshing} aria-busy={refreshing} className="h-full overflow-y-auto overscroll-contain sm:[scrollbar-gutter:stable]">
       <main className={`@container animate-arrive px-3 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))] sm:px-4 xl:px-5 ${view === 'POS' || view === 'Cashier' ? '@max-[820px]/workspace:pb-[calc(70px+env(safe-area-inset-bottom))]' : ''}`}>
+        {demo && <div role="status" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-soft px-3.5 py-2 text-xs text-muted">
+          <Badge tone="blue">Demo</Badge>
+          <span>Sample pharmacy data. Changes reset on refresh.</span>
+          <a href={dashboardHref()} className="ml-auto font-medium text-accent hover:underline">Open the real dashboard</a>
+        </div>}
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div>
             <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.03em] whitespace-nowrap sm:text-[24px]">{view === 'POS' ? 'Point of Sale' : view === 'Cashier' ? 'Cashier queue' : view === 'Orders' ? 'Orders' : view}</h1>
@@ -804,7 +820,7 @@ export default function App() {
             </details>
           </section>
         </>}
-        {view !== 'POS' && view !== 'Cashier' && view !== 'Orders' && <section className={panel}><Empty icon={nav.find(([label]) => label === view)![1]} title="In progress">The {view.toLowerCase()} workspace isn’t part of this demo yet.</Empty></section>}
+        {view !== 'POS' && view !== 'Cashier' && view !== 'Orders' && <section className={panel}><Empty icon={nav.find(([label]) => label === view)![1]} title="In progress">{demo ? `The ${view.toLowerCase()} workspace isn’t part of this demo yet.` : `The ${view.toLowerCase()} workspace isn’t built yet.`}</Empty></section>}
       </main>
       </div>
       {refreshing && <><span className="sr-only" role="status">Refreshing workspace</span><RefreshSkeleton view={view}/></>}
@@ -1049,7 +1065,7 @@ export default function App() {
       </form>}
       {dialog === 'summary' && closings[date] && <div className="space-y-4"><div data-print className="space-y-2 rounded-xl border border-line p-4"><h3 className="font-display text-lg font-semibold">RayPos · Trading day summary</h3><p>{displayDate(date)} · Closed by {staffName(closings[date].by)} at {closings[date].time}</p><dl className="space-y-1 border-t border-line pt-2">{[['Net sales', money(totals.net)], ...totals.byMethod.map(row => [row.method, money(row.total)]), ['Items sold', totals.items], ['Voids', totals.voids], ['Refunds', money(totals.refunds)], ['Counted cash', money(closings[date].counted)], ['Expected cash', money(closings[date].expected)], ['Difference', money(diffOf(closings[date].counted, closings[date].expected))]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="font-medium">{value}</dd></div>)}</dl>{closings[date].note && <p className="border-t border-line pt-2">Note: {closings[date].note}</p>}</div><button className={primary} onClick={() => window.print()}><Icon name="print" size={17}/> Print summary</button></div>}
     </Modal>}
-    {toast && <div key={toast.key} className="fixed right-[max(16px,env(safe-area-inset-right))] bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex max-w-[min(380px,calc(100%-32px))] animate-arrive items-center gap-2.5 rounded-xl border border-line bg-soft px-4 py-3 text-[13px] text-ink shadow-[var(--shadow-float)] sm:bottom-[calc(16px+env(safe-area-inset-bottom))]">
+    {toast && <div key={toast.key} className="fixed right-[max(16px,env(safe-area-inset-right))] top-[calc(68px+env(safe-area-inset-top))] z-40 flex max-w-[min(380px,calc(100%-32px))] animate-drop items-center gap-2.5 rounded-xl border border-line bg-soft px-4 py-3 text-[13px] text-ink shadow-[var(--shadow-float)]">
       <span className={`shrink-0 ${toast.error ? 'text-negative' : 'text-positive'}`}><Icon name={toast.error ? 'alert' : 'check'} size={16}/></span>
       <p role={toast.error ? 'alert' : 'status'} className="min-w-0 flex-1 leading-5">{toast.message}</p>
       <button className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-tint hover:text-ink" aria-label="Dismiss notification" onClick={() => setToast(undefined)}><Icon name="x" size={15}/></button>

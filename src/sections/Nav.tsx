@@ -9,7 +9,6 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { brand, nav, navCta } from '../content'
 import { cx } from '../lib/cx'
 import { isCurrent, Link, useLocation } from '../lib/router'
-import { SignInDialog } from './SignInDialog'
 
 /** Height of the bar at rest. App.tsx pads <main> by this much. */
 export const NAV_HEIGHT = 84
@@ -24,7 +23,6 @@ export const NAV_HEIGHT = 84
 export function Nav() {
   const { path, hash } = useLocation()
   const [menu, setMenu] = useState(false)
-  const [signIn, setSignIn] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -82,13 +80,12 @@ export function Nav() {
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setSignIn(true)}
-              className="hidden h-10 rounded-pill px-3 text-[15px] font-medium text-ink transition-colors hover:bg-ink/[0.05] lg:block"
+            <Link
+              href="/dashboard"
+              className="hidden h-10 items-center rounded-pill px-3 text-[15px] font-medium text-ink transition-colors hover:bg-ink/[0.05] lg:inline-flex"
             >
               {navCta.signIn}
-            </button>
+            </Link>
             <span className="hidden lg:block">
               <ButtonLink
                 href={navCta.startHref}
@@ -133,22 +130,18 @@ export function Nav() {
             <span className="text-[14px] text-ink-2">Appearance</span>
             <ThemeToggle />
           </div>
-          <button
-            type="button"
+          <Link
+            href="/dashboard"
             className={buttonClass({ variant: 'secondary', block: true })}
-            onClick={() => {
-              setMenu(false)
-              window.setTimeout(() => setSignIn(true), 320)
-            }}
+            onClick={() => setMenu(false)}
           >
             {navCta.signIn}
-          </button>
+          </Link>
           <ButtonLink href={navCta.startHref} block onClick={() => setMenu(false)}>
             {navCta.start}
           </ButtonLink>
         </div>
       </Dialog>
-      <SignInDialog open={signIn} onClose={() => setSignIn(false)} />
     </header>
   )
 }

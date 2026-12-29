@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 
 import { ToastProvider } from './components/Toast'
 import { match, scrollToHash, useLocation } from './lib/router'
+import { appHref, hasSession, hosts, isAppHost, isLandingHost } from './lib/session'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { Footer } from './sections/Footer'
@@ -43,6 +44,7 @@ const routes: Route[] = [
   { path: '/dashboard/customers', render: () => <DashboardPage />, chrome: false },
   { path: '/dashboard/meters', render: () => <DashboardPage />, chrome: false },
   { path: '/dashboard/settings', render: () => <DashboardPage />, chrome: false },
+  { path: '/demo', render: () => <DashboardPage />, chrome: false },
   { path: '/styleguide', render: () => <StyleGuide /> },
 ]
 
@@ -55,20 +57,32 @@ function resolve(path: string) {
 }
 
 export function App() {
-  const { path, hash } = useLocation()
-  const hit = resolve(path)
+  const { path, hash, search } = useLocation()
+  const appHost = isAppHost()
+  const hit = resolve(path) ?? (appHost && path === '/' ? { route: { path: '/', render: () => <DashboardPage />, chrome: false }, params: {} } : null)
   const main = useRef<HTMLElement>(null)
   // The last path we handled; null until the first render. Comparing paths
   // (not a 'first run' flag) keeps StrictMode's double effect from stealing focus.
   const lastPath = useRef<string | null>(null)
   const chrome = hit?.route.chrome !== false
 
+  // The workspace lives on the app subdomain in production. On this origin it
+  // lives under /dashboard and /demo. Signed-in users skip the landing page.
+  const isWorkspacePath = (value: string) => value === '/demo' || value.startsWith('/demo/') || value.startsWith('/dashboard') || (appHost && value === '/')
+  const onWorkspaceRoute = path === '/demo' || path.startsWith('/demo/') || path.startsWith('/dashboard')
+  const moveToApp = isLandingHost() && onWorkspaceRoute
+  const skipLanding = !appHost && !onWorkspaceRoute && path !== '/styleguide' && hasSession()
+  const redirectTo = moveToApp ? `https://${hosts.app}${path}${search}${hash}` : skipLanding ? appHref('/dashboard') : null
+  useEffect(() => {
+    if (redirectTo) window.location.replace(redirectTo)
+  }, [redirectTo])
+
   // On navigation: jump to the hash target (after a lazy page mounts) or the
   // top, and move focus to <main> so screen readers announce the new page.
   useEffect(() => {
     const isFirst = lastPath.current === null
     const pathChanged = !isFirst && lastPath.current !== path
-    const inDashboard = path.startsWith('/dashboard') && (lastPath.current ?? '').startsWith('/dashboard')
+    const inDashboard = isWorkspacePath(path) && isWorkspacePath(lastPath.current ?? '')
     lastPath.current = path
     let raf = 0
     let tries = 0
@@ -84,6 +98,8 @@ export function App() {
     raf = requestAnimationFrame(run)
     return () => cancelAnimationFrame(raf)
   }, [path, hash])
+
+  if (redirectTo) return null
 
   return (
     <ToastProvider>

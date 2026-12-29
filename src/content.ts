@@ -35,23 +35,12 @@ export const nav = [
   { label: 'Changelog', href: '/changelog' },
 ]
 
-export const navCta = { signIn: 'Sign in', start: 'Get started free', startHref: '/docs' }
-
-export const signIn = {
-  title: 'Sign in to RayPos',
-  description: 'We will email you a one-time sign-in link. No password needed.',
-  label: 'Work email',
-  placeholder: 'you@company.com',
-  submit: 'Email me a link',
-  sentTitle: 'Check your inbox',
-  sent: (email: string) => `We sent a sign-in link to ${email}. It expires in 15 minutes.`,
-  demo: 'Open the demo dashboard',
-}
+export const navCta = { signIn: 'Sign in', start: 'Get started free', startHref: '/dashboard?mode=signup' }
 
 export const hero = {
   title: 'Meet RayPos',
   subtitle: 'Pharmacy inventory and POS, in one calm system.',
-  cta: { label: 'Start for free', href: '/docs' },
+  cta: { label: 'Start for free', href: '/dashboard?mode=signup' },
   pitchTitle: 'Every shelf, every sale, in sync.',
   pitch: 'Batch-level stock, expiry alerts and a fast counter checkout, built in Ghana for community pharmacies, clinics and chemist shops.',
   featuresLabel: 'At the counter',
@@ -209,7 +198,7 @@ export const footer = {
         { label: 'Setup guide', href: '/docs' },
         { label: 'Import products', href: '/docs#import' },
         { label: 'Opening checklist', href: '/docs#checklist' },
-        { label: 'Demo dashboard', href: '/dashboard' },
+        { label: 'Demo dashboard', href: '/demo' },
       ],
     },
     {
@@ -254,7 +243,7 @@ export const pricing = {
       monthly: 0,
       branches: '1 branch · 1 till',
       cta: 'Get started free',
-      href: '/docs',
+      href: '/dashboard?mode=signup',
       features: ['Full point of sale', 'Batch and expiry tracking', 'Barcode scanning and receipts', 'Low-stock alerts', 'Email support'],
     },
     {
@@ -264,7 +253,7 @@ export const pricing = {
       monthly: 0,
       branches: 'Up to 5 branches',
       cta: 'Get started free',
-      href: '/docs',
+      href: '/dashboard?mode=signup',
       featured: true,
       features: ['Everything in Counter', 'Unlimited tills and users', 'Automatic purchase orders', 'Expiry radar and stock reports', 'Stock transfers between branches', 'Priority chat support'],
     },
@@ -553,7 +542,7 @@ export const docs = {
   next: {
     title: 'Next steps',
     links: [
-      { label: 'Open the demo dashboard', href: '/dashboard' },
+      { label: 'Open the demo dashboard', href: '/demo' },
       { label: 'See plans (Free)', href: '/pricing' },
       { label: 'See what shipped recently', href: '/changelog' },
     ],

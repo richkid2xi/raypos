@@ -1,6 +1,8 @@
 import { forwardRef, useSyncExternalStore } from 'react'
 import type { AnchorHTMLAttributes, MouseEvent } from 'react'
 
+import { hosts, isLandingHost } from './session'
+
 /*
   A tiny History API router. `useLocation()` re-renders on navigation,
   `navigate()` pushes a URL, and `<Link>` turns same-origin clicks into
@@ -84,14 +86,22 @@ export function isCurrent(href: string, path: string, { exact = false } = {}) {
 
 export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }
 
+// Dashboard screens live on the app subdomain in production.
+function appSubdomain(href: string) {
+  if (!isLandingHost()) return href
+  const isAppPath = href === '/dashboard' || href.startsWith('/dashboard/') || href.startsWith('/dashboard?') || href === '/demo' || href.startsWith('/demo?') || href.startsWith('/demo#')
+  return isAppPath ? `https://${hosts.app}${href}` : href
+}
+
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link({ href, onClick, target, ...rest }, ref) {
-  const internal = href.startsWith('/') || href.startsWith('#')
+  const url = appSubdomain(href)
+  const internal = url.startsWith('/') || url.startsWith('#')
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e)
     if (e.defaultPrevented || !internal || target === '_blank') return
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    navigate(href.startsWith('#') ? window.location.pathname + href : href)
+    navigate(url.startsWith('#') ? window.location.pathname + url : url)
   }
-  return <a ref={ref} href={href} target={target} onClick={handle} {...rest} />
+  return <a ref={ref} href={url} target={target} onClick={handle} {...rest} />
 })

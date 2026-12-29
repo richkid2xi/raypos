@@ -19,10 +19,10 @@ export function Cta() {
               </h2>
               <p className="mt-4 text-[17px] leading-7 text-[#d6d6d6]">{cta.body}</p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <ButtonLink href="/pricing" size="lg" className="!bg-white !text-[#0b0b0b] hover:!bg-[#e4e4e4]" icon={<ChevronRight className="size-4" aria-hidden />}>
+                <ButtonLink href="/dashboard?mode=signup" size="lg" className="!bg-white !text-[#0b0b0b] hover:!bg-[#e4e4e4]" icon={<ChevronRight className="size-4" aria-hidden />}>
                   {cta.primary}
                 </ButtonLink>
-                <ButtonLink href="/dashboard" size="lg" variant="secondary" className="!bg-white/10 !text-[#f4f4f4] hover:!bg-white/15">
+                <ButtonLink href="/demo" size="lg" variant="secondary" className="!bg-white/10 !text-[#f4f4f4] hover:!bg-white/15">
                   {cta.secondary}
                 </ButtonLink>
               </div>
