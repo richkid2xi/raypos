@@ -7,6 +7,8 @@ export function Dropdown({ label, value, options, onChange, className = '', trig
 }) {
   const id = useId()
   const [open, setOpen] = useState(false)
+  const [moreBelow, setMoreBelow] = useState(false)
+  const [moreAbove, setMoreAbove] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement>(null)
@@ -30,7 +32,7 @@ export function Dropdown({ label, value, options, onChange, className = '', trig
       const below = viewportBottom - rect.bottom - 14
       const above = rect.top - viewportTop - 14
       const upward = below < Math.min(235, menu.scrollHeight) && above > below
-      const height = Math.min(310, Math.max(48, upward ? above : below))
+      const height = Math.min(224, Math.max(48, upward ? above : below))
       Object.assign(menu.style, {
         width: `${width}px`, maxHeight: `${height}px`,
         left: `${Math.max(8, Math.min(action ? rect.right - width : rect.left, window.innerWidth - width - 8))}px`,
@@ -40,12 +42,21 @@ export function Dropdown({ label, value, options, onChange, className = '', trig
     }
     menu.showPopover()
     align()
-    menu.querySelectorAll<HTMLButtonElement>('button')[firstFocus.current]?.focus()
+    const edges = () => {
+      const last = menu.querySelectorAll<HTMLButtonElement>('button')[firstFocus.current]
+      if (last && menu.scrollHeight > menu.clientHeight) last.scrollIntoView({ block: 'nearest' })
+      setMoreAbove(menu.scrollTop > 2)
+      setMoreBelow(menu.scrollTop + menu.clientHeight < menu.scrollHeight - 2)
+    }
+    edges()
+    menu.addEventListener('scroll', edges, { passive: true })
+    menu.querySelectorAll<HTMLButtonElement>('button')[firstFocus.current]?.focus({ preventScroll: true })
     window.addEventListener('resize', align)
     window.addEventListener('scroll', align, true)
     window.visualViewport?.addEventListener('resize', align)
     return () => {
       if (menu.matches(':popover-open')) menu.hidePopover()
+      menu.removeEventListener('scroll', edges)
       window.removeEventListener('resize', align)
       window.removeEventListener('scroll', align, true)
       window.visualViewport?.removeEventListener('resize', align)
@@ -86,7 +97,7 @@ export function Dropdown({ label, value, options, onChange, className = '', trig
     }} className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-transparent bg-soft px-3 text-left text-sm font-medium text-ink transition-colors duration-150 ease-out hover:bg-raise focus-visible:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 aria-expanded:border-accent aria-expanded:bg-soft ${trigger ? 'sm:px-2.5' : ''}`}>
       <span className="min-w-0 truncate">{trigger ?? options[selected]?.label ?? label}</span><svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15" className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 5 5 5-5"/></svg>
     </button>
-    <div ref={popup} id={id} popover="manual" role={action ? 'menu' : 'listbox'} aria-label={label} onKeyDown={menuKeys} className="fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-1 text-ink shadow-[var(--shadow-float)] open:animate-arrive">
+    <div ref={popup} id={id} popover="manual" role={action ? 'menu' : 'listbox'} aria-label={label} onKeyDown={menuKeys} style={{ maskImage: moreAbove && moreBelow ? 'linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%)' : moreAbove ? 'linear-gradient(to bottom, transparent 0, #000 22px)' : moreBelow ? 'linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%)' : undefined, WebkitMaskImage: moreAbove && moreBelow ? 'linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%)' : moreAbove ? 'linear-gradient(to bottom, transparent 0, #000 22px)' : moreBelow ? 'linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%)' : undefined }} className="rp-no-scrollbar fixed inset-auto m-0 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-1 text-ink open:animate-arrive">
       {options.map(option => <button key={option.value} role={action ? 'menuitem' : 'option'} aria-selected={action ? undefined : option.value === value} tabIndex={-1} type="button" onClick={() => { dismiss(true); onChange(option.value) }} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-sm font-medium hover:bg-soft focus-visible:bg-soft focus-visible:outline-offset-[-2px] aria-selected:bg-tint aria-selected:text-accent">
         {option.label}{option.value === value && <span aria-hidden="true">✓</span>}
       </button>)}
@@ -95,8 +106,8 @@ export function Dropdown({ label, value, options, onChange, className = '', trig
 }
 
 export function AnimatedValue({ value, format = String, className }: { value: number; format?: (n: number) => string; className?: string }) {
-  const displayed = useRef(value)
-  const [current, setCurrent] = useState(value)
+  const displayed = useRef(0)
+  const [current, setCurrent] = useState(0)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       displayed.current = value
@@ -108,7 +119,7 @@ export function AnimatedValue({ value, format = String, className }: { value: nu
     const start = performance.now()
     let frame = 0
     function tick(now: number) {
-      const progress = Math.min(1, (now - start) / 320)
+      const progress = Math.min(1, (now - start) / 520)
       displayed.current = progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3)
       setCurrent(displayed.current)
       if (progress < 1) frame = requestAnimationFrame(tick)
@@ -153,19 +164,34 @@ export function RefreshSkeleton({ view }: { view: string }) {
   </div>
 }
 
+export function useScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    const root = document.querySelector('.rp-workspace')
+    root?.classList.add('rp-modal-open')
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      root?.classList.remove('rp-modal-open')
+      document.body.style.overflow = previous
+    }
+  }, [active])
+}
+
 export function WorkspaceDrawer({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  useScrollLock(true)
   useEffect(() => { closeRef.current?.focus({ preventScroll: true }) }, [])
   return <div className="pointer-events-none absolute inset-0 z-10 flex justify-end">
-    <div className="pointer-events-auto absolute inset-0 bg-black/35" aria-hidden="true" onClick={onClose}/>
-    <section role="region" aria-labelledby="workspace-detail-title" className="pointer-events-auto relative flex h-full w-full max-w-[470px] animate-drawer-in flex-col border-l border-line bg-panel shadow-[var(--shadow-float)]">
+    <div className="pointer-events-auto absolute inset-0 animate-arrive bg-black/35" aria-hidden="true" onClick={onClose}/>
+    <section role="region" aria-labelledby="workspace-detail-title" className="pointer-events-auto relative flex h-full w-full max-w-[470px] animate-drawer-in flex-col border-l border-line bg-panel">
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5">
         <h2 id="workspace-detail-title" className="font-display text-lg font-medium tracking-[-0.02em]">{title}</h2>
         <button ref={closeRef} type="button" aria-label="Close order details" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">{children}</div>
+      <div className="rp-slim-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">{children}</div>
     </section>
   </div>
 }

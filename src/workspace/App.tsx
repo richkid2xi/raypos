@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { TODAY, defaultStaffId, staff, staffName, categories, medicines, medicineById, totalOf, getTotals, sampleOrders, sampleShifts, sampleClosings } from './data'
-import { methods, statuses, countOf, type Order, type Line, type Medicine, type Method, type Status, type StaffId, type Closing, type Shift } from './domain'
-import { permissions, canTakePayment } from './permissions'
-import { AnimatedValue, Dropdown, RefreshSkeleton, WorkspaceDrawer } from './workspace-ui'
+import { TODAY, defaultStaffId, staff as seedStaff, setStaffRoster, staffName, categories, medicines, medicineById, totalOf, getTotals, sampleOrders, sampleShifts, sampleClosings, sampleBatches, sampleInvoices, sampleExpenses, defaultSettings } from './data'
+import { methods, statuses, countOf, type AppSettings, type Batch, type Expense, type Order, type Line, type Medicine, type Method, type Status, type StaffId, type StaffMember, type Closing, type Shift, type SupplierInvoice } from './domain'
+import { canTakePayment } from './permissions'
+import { StaffView } from './StaffView'
+import { SettingsView } from './SettingsView'
+import { AnimatedValue, Dropdown, RefreshSkeleton, WorkspaceDrawer, useScrollLock } from './workspace-ui'
+import { DateField } from './DateField'
 import AuthScreen, { type AuthView } from './AuthScreen'
+import { InventoryView } from './InventoryView'
+import { ReportsView } from './ReportsView'
 import { demoAuth, demoCredentials, staffEmail, type DemoSession } from './mock/auth'
-import { clearSession, dashboardHref, demoHref, landingHref, readSession, saveSession } from '../lib/session'
+import { clearSession, demoHref, landingHref, readSession, saveSession } from '../lib/session'
 
 const icons = {
   pos: <><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M9 9h6m-3-3v6"/></>,
@@ -56,14 +61,14 @@ type IconName = keyof typeof icons
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{icons[name]}</svg>
 }
-const nav = [['POS', 'pos'], ['Cashier', 'cashier'], ['Orders', 'orders'], ['Dashboard', 'dashboard'], ['Inventory', 'inventory'], ['Reports', 'reports'], ['Staff', 'staff'], ['Settings', 'settings']] as const
+const nav = [['POS', 'pos'], ['Cashier', 'cashier'], ['Orders', 'orders'], ['Inventory', 'inventory'], ['Reports', 'reports'], ['Staff', 'staff'], ['Settings', 'settings']] as const
 type View = typeof nav[number][0]
 type DialogKind = 'demo' | 'notifications' | 'shortcuts' | 'shift' | 'payment' | 'send' | 'clear' | 'return' | 'details' | 'void' | 'refund' | 'cancel' | 'close' | 'reopen' | 'summary' | 'receipt' | 'held' | 'discardHold'
 type HeldCart = { id: number; user: StaffId; lines: Line[]; time: string }
 type Notice = { id: number; user: StaffId; message: string; time: string }
 const panel = 'rounded-2xl border border-line bg-panel'
 const button = 'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-[background-color,color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55'
-const primary = `${button} bg-primary text-accent-ink shadow-[0_1px_2px_rgb(0_0_0/0.25)] hover:bg-primary/90 disabled:shadow-none`
+const primary = `${button} bg-primary text-accent-ink hover:bg-primary/90`
 const outline = `${button} border border-line bg-panel text-ink hover:bg-soft`
 const iconButton = 'inline-grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-tint hover:text-accent disabled:cursor-not-allowed disabled:opacity-45'
 const field = 'min-h-11 min-w-0 rounded-xl border border-line bg-soft px-3 text-sm text-ink placeholder:text-muted transition-colors duration-150 ease-out hover:bg-raise/60 focus:border-accent'
@@ -77,13 +82,12 @@ const previousDate = (date: string) => new Date(Date.parse(date) - 86400000).toI
 const asCount = (value: number) => Math.round(value).toLocaleString('en-GH')
 const expiryDate = (date: string) => new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date))
 const expired = (medicine: Medicine) => medicine.expiry < TODAY
-const soon = (medicine: Medicine) => !expired(medicine) && (Date.parse(medicine.expiry) - Date.parse(TODAY)) / 86400000 <= 90
+const soon = (medicine: Medicine, days = 90) => !expired(medicine) && (Date.parse(medicine.expiry) - Date.parse(TODAY)) / 86400000 <= days
 const amountValue = (value: string) => /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value.trim()) ? Number(value) : NaN
 const diffOf = (a: number, b: number) => (Math.round(a * 100) - Math.round(b * 100)) / 100
 const paymentIcons: Record<Method, IconName> = { Cash: 'cash', MoMo: 'phone', Card: 'cashier' }
 const tenderValid = (method: Method, reference: string) => method === 'Cash' || (method === 'MoMo' ? /^\d{3}$/.test(reference.trim()) : /^[A-Za-z0-9-]{4,16}$/.test(reference.trim()))
 const paymentReady = (method: Method, amount: string, total: number, reference: string) => tenderValid(method, reference) && (method !== 'Cash' || (Number.isFinite(amountValue(amount)) && diffOf(amountValue(amount), total) >= 0))
-const pharmacy = { name: 'RayPos Pharmacy', branch: 'East Legon · Accra', phone: '+233 30 000 0000' }
 const receiptId = (order: Order) => `RP-${order.date.replace(/-/g, '')}-${String(order.number).padStart(4, '0')}`
 const tenderText = (order: Order) => order.method === 'MoMo' ? `MoMo ID ending ${order.reference ?? '—'}` : order.method === 'Card' ? `Card ref ${order.reference ?? '—'}` : ''
 const badgeColors = {
@@ -93,25 +97,26 @@ const badgeColors = {
 }
 const statusTone: Record<Status, keyof typeof badgeColors> = { Paid: 'good', Awaiting: 'warning', Refunded: 'bad', Returned: 'violet', Voided: 'bad', Cancelled: 'neutral' }
 function Badge({ children, tone = 'blue', dot = ['good', 'warning', 'bad', 'violet'].includes(tone) }: { children: ReactNode; tone?: keyof typeof badgeColors; dot?: boolean }) {
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap ${badgeColors[tone]}`}>{dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current"/>}{children}</span>
+  return <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap ${badgeColors[tone]}`}>{dot && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current"/>}{children}</span>
 }
 function Empty({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return <div className="grid justify-items-center gap-1.5 px-5 py-10 text-center"><span className="mb-1 grid size-9 place-items-center rounded-full bg-soft text-muted"><Icon name={icon} size={17}/></span><h3 className="font-display text-sm font-medium text-ink">{title}</h3><p className="max-w-xs text-xs leading-5 text-muted">{children}</p></div>
 }
 function Modal({ title, children, busy, onClose }: { title: string; children: ReactNode; busy: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
+  useScrollLock(true)
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     return () => dialog?.close()
   }, [])
-  return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); if (!busy) onClose() }} className="fixed inset-x-[max(12px,env(safe-area-inset-right),env(safe-area-inset-left))] top-[max(12px,env(safe-area-inset-top))] bottom-[max(12px,env(safe-area-inset-bottom))] m-auto max-h-[min(86dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-24px))] w-auto max-w-md animate-arrive overflow-auto overscroll-contain rounded-2xl border border-line bg-panel p-0 text-ink shadow-[var(--shadow-float)]">
+  return <dialog ref={ref} aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); if (!busy) onClose() }} className="fixed inset-x-[max(12px,env(safe-area-inset-right),env(safe-area-inset-left))] top-[max(12px,env(safe-area-inset-top))] bottom-[max(12px,env(safe-area-inset-bottom))] m-auto max-h-[min(86dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-24px))] w-auto max-w-md animate-arrive overflow-auto overscroll-contain rounded-2xl border border-line bg-panel p-0 text-ink">
     <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-panel px-5 py-3.5 print:hidden"><h2 id="dialog-title" className="font-display text-[17px] leading-tight font-semibold tracking-[-0.02em]">{title}</h2><button className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-soft hover:text-ink disabled:opacity-45" aria-label="Close dialog" disabled={busy} onClick={onClose}><Icon name="x" size={17}/></button></div>
     <div className="px-5 py-4">{children}</div>
   </dialog>
 }
-function DemoControls({ user, switchUser, dedicated, setDedicated, shiftsOn, setShiftsOn, grants, setGrants }: {
-  user: StaffId; switchUser: (id: StaffId) => void; dedicated: boolean; setDedicated: (value: boolean) => void; shiftsOn: boolean; setShiftsOn: (value: boolean) => void; grants: { MCA: boolean; Pharmacist: boolean }; setGrants: (value: { MCA: boolean; Pharmacist: boolean }) => void
+function DemoControls({ user, switchUser, members, dedicated, setDedicated, shiftsOn, setShiftsOn, grants, setGrants }: {
+  user: StaffId; switchUser: (id: StaffId) => void; members: StaffMember[]; dedicated: boolean; setDedicated: (value: boolean) => void; shiftsOn: boolean; setShiftsOn: (value: boolean) => void; grants: { MCA: boolean; Pharmacist: boolean }; setGrants: (value: { MCA: boolean; Pharmacist: boolean }) => void
 }) {
   const options = [
     { label: 'Dedicated cashier', description: 'Send unpaid sales to the cashier queue.', checked: dedicated, change: setDedicated },
@@ -119,9 +124,9 @@ function DemoControls({ user, switchUser, dedicated, setDedicated, shiftsOn, set
     { label: 'Grant MCA payments', description: 'Allow MCAs to take payment on the POS.', checked: grants.MCA, change: (checked: boolean) => setGrants({ ...grants, MCA: checked }) },
     { label: 'Grant pharmacist payments', description: 'Allow pharmacists to take payment on the POS.', checked: grants.Pharmacist, change: (checked: boolean) => setGrants({ ...grants, Pharmacist: checked }) },
   ]
-  return <div className="space-y-4"><p className="text-[13px] text-muted">This is a local demo. Changes reset on refresh.</p><div className="space-y-2"><p className="font-medium">Active staff member</p><Dropdown label="Active staff member" value={user} options={staff.map(member => ({ value: member.id, label: `${member.name} · ${member.role}` }))} onChange={switchUser}/></div>{options.map(option => <label key={option.label} className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-t border-line py-3 text-sm"><span><span className="block font-medium">{option.label}</span><span className="block text-muted">{option.description}</span></span><input className="size-5 shrink-0 accent-accent" type="checkbox" role="switch" checked={option.checked} onChange={e => option.change(e.target.checked)}/></label>)}</div>
+  return <div className="space-y-4"><p className="text-[13px] text-muted">This is a local demo. Changes reset on refresh.</p><div className="space-y-2"><p className="font-medium">Active staff member</p><Dropdown label="Active staff member" value={user} options={members.map(member => ({ value: member.id, label: `${member.name} · ${member.role}` }))} onChange={switchUser}/></div>{options.map(option => <label key={option.label} className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-t border-line py-3 text-sm"><span><span className="block font-medium">{option.label}</span><span className="block text-muted">{option.description}</span></span><input className="size-5 shrink-0 accent-accent" type="checkbox" role="switch" checked={option.checked} onChange={e => option.change(e.target.checked)}/></label>)}</div>
 }
-function PaymentFields({ method, setMethod, amount, setAmount, reference, setReference, total, disabled = false }: { method: Method; setMethod: (value: Method) => void; amount: string; setAmount: (value: string) => void; reference: string; setReference: (value: string) => void; total: number; disabled?: boolean }) {
+function PaymentFields({ method, setMethod, amount, setAmount, reference, setReference, total, disabled = false, enabled = methods }: { method: Method; setMethod: (value: Method) => void; amount: string; setAmount: (value: string) => void; reference: string; setReference: (value: string) => void; total: number; disabled?: boolean; enabled?: readonly Method[] }) {
   const received = amountValue(amount)
   const valid = Number.isFinite(received)
   const malformed = amount.trim() !== '' && !valid
@@ -130,7 +135,7 @@ function PaymentFields({ method, setMethod, amount, setAmount, reference, setRef
   return <fieldset disabled={disabled} className="min-w-0 space-y-2.5">
     <legend className="mb-1.5 text-sm font-medium">Payment method</legend>
     <div className="grid grid-cols-3 gap-1.5">
-      {methods.map(type => <label key={type} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-raise'} ${method === type ? 'border-accent bg-tint text-accent' : 'border-transparent bg-soft text-muted'}`}>
+      {enabled.map(type => <label key={type} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-raise'} ${method === type ? 'border-accent bg-tint text-accent' : 'border-transparent bg-soft text-muted'}`}>
         <input type="radio" name="payment-method" className="sr-only" checked={method === type} onChange={() => { if (method !== type) { setMethod(type); setReference('') } }}/><Icon name={paymentIcons[type]} size={16}/>{type}
       </label>)}
     </div>
@@ -162,31 +167,62 @@ function Lines({ lines }: { lines: Line[] }) {
   })}</ul>
 }
 export default function App({ demo = false }: { demo?: boolean }) {
-  const [view, setView] = useState<View>('POS')
+  const [view, setView] = useState<View>(() => {
+    const param = new URLSearchParams(window.location.search).get('view')
+    const match = nav.find(([label]) => label.toLowerCase() === param?.toLowerCase())
+    if (match) return match[0]
+    const initialMember = seedStaff.find(m => m.id === defaultStaffId)
+    if (initialMember?.role === 'Cashier') return 'Cashier'
+    if (initialMember?.role === 'Pharmacy Manager' || initialMember?.role === 'Owner') return 'Orders'
+    return 'POS'
+  })
   const [authView, setAuthView] = useState<AuthView | null>(() => {
     if (demo || readSession()) return null
     return new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'login'
   })
   const [session, setSession] = useState<DemoSession | null>(() => (demo ? null : readSession()))
   const [wideScreen, setWideScreen] = useState(() => window.matchMedia('(min-width: 1280px)').matches)
-  const [compactHeader, setCompactHeader] = useState(() => window.matchMedia('(max-width: 479px)').matches)
-  const [mobileNav, setMobileNav] = useState(() => window.matchMedia('(max-width: 639px)').matches)
+  const [mobileNav, setMobileNav] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const [navOpen, setNavOpen] = useState(false)
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(null)
   const expanded = sidebarPreference ?? wideScreen
   const labels = expanded || navOpen
   const [user, setUser] = useState<StaffId>(defaultStaffId)
-  const person = staff.find(member => member.id === user)!
+  const [staffList, setStaffList] = useState<StaffMember[]>(seedStaff)
+  setStaffRoster(staffList)
+  const person = staffList.find(member => member.id === user) ?? staffList[0]
   const profileName = session?.staffId === user ? session.name : person.name
-  const rights = permissions[person.role]
-  const [dedicated, setDedicated] = useState(true)
-  const [shiftsOn, setShiftsOn] = useState(true)
+  const [settings, setSettings] = useState<AppSettings>(defaultSettings)
+  const rolePerms = settings.rolePermissions[person.role]
+  const rights = { sell: rolePerms.pos, payment: rolePerms.takePayment, manageDay: rolePerms.manageDay, void: rolePerms.voidOrder, refund: rolePerms.refundOrder }
+  const dedicated = settings.dedicatedCashier
+  const setDedicated = (value: boolean) => setSettings(s => ({ ...s, dedicatedCashier: value }))
+  const shiftsOn = settings.shiftsEnabled
+  const setShiftsOn = (value: boolean) => setSettings(s => ({ ...s, shiftsEnabled: value }))
   const [grants, setGrants] = useState({ MCA: false, Pharmacist: false })
   const pays = canTakePayment(person.role, dedicated, grants)
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme !== 'light')
+  const enabledMethods = methods.filter(m => settings.paymentMethods[m])
+  const firstMethod = enabledMethods[0] ?? 'Cash'
+  function saveSettings(next: AppSettings) {
+    setSettings(next)
+    if (next.appearance === 'system') setDark(window.matchMedia('(prefers-color-scheme: dark)').matches)
+    else setDark(next.appearance === 'dark')
+  }
+  const [dark, setDark] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('raypos:theme')
+      if (saved === '"dark"') return true
+      if (saved === '"light"') return false
+    } catch { /* ignore */ }
+    return false
+  })
   const [orders, setOrders] = useState<Order[]>(sampleOrders)
   const [shifts, setShifts] = useState<Shift[]>(sampleShifts)
   const [closings, setClosings] = useState<Record<string, Closing>>(sampleClosings)
+  const [invProducts, setInvProducts] = useState<Medicine[]>(medicines)
+  const [invBatches, setInvBatches] = useState<Batch[]>(sampleBatches)
+  const [invInvoices, setInvInvoices] = useState<SupplierInvoice[]>(sampleInvoices)
+  const [invExpenses, setInvExpenses] = useState<Expense[]>(sampleExpenses)
   const [carts, setCarts] = useState<Partial<Record<StaffId, Line[]>>>({})
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>([])
   const [notices, setNotices] = useState<Notice[]>([])
@@ -217,12 +253,21 @@ export default function App({ demo = false }: { demo?: boolean }) {
   const [busy, setBusy] = useState(false)
   const processing = useRef(false)
   const [formError, setFormError] = useState('')
-  const [toast, setToast] = useState<{ message: string; error: boolean; key: number }>()
+  const [toast, setToast] = useState<{ key: number; title: string; detail?: string; error: boolean; action?: { label: string; run: () => void }; duration: number }>()
+  const [orderMetric, setOrderMetric] = useState<'all' | 'net' | 'items' | 'voided' | 'refunded'>('all')
   const searchRef = useRef<HTMLInputElement>(null)
   const orderSearchRef = useRef<HTMLInputElement>(null)
   const checkoutHeading = useRef<HTMLHeadingElement>(null)
   const cartPanel = useRef<HTMLElement>(null)
   const cashierPanel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (settings.appearance !== 'system') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const update = () => setDark(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [settings.appearance])
   const [refreshing, setRefreshing] = useState(false)
   const refreshTimer = useRef<number | null>(null)
 
@@ -264,7 +309,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
     const medicine = medicineById(line.id)
     return !expired(medicine) && line.qty <= stockFor(medicine)
   }
-  const isAlert = (m: Medicine) => stockFor(m) <= m.reorder || expired(m) || soon(m)
+  const isAlert = (m: Medicine) => stockFor(m) <= m.reorder || expired(m) || soon(m, settings.expiryWarningDays)
   const matches = medicines.filter(m => (`${m.name} ${m.strength} ${m.category} ${m.batch} ${m.barcode}`).toLowerCase().includes(search.trim().toLowerCase()) && (category === 'All categories' || m.category === category) && (!alertsOnly || isAlert(m)))
   const pageSize = 8
   const maxPage = Math.max(1, Math.ceil(matches.length / pageSize))
@@ -273,15 +318,12 @@ export default function App({ demo = false }: { demo?: boolean }) {
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1280px)')
-    const compact = window.matchMedia('(max-width: 479px)')
-    const mobile = window.matchMedia('(max-width: 639px)')
+    const mobile = window.matchMedia('(max-width: 767px)')
     const update = () => setWideScreen(media.matches)
-    const updateCompact = () => setCompactHeader(compact.matches)
     const updateMobile = () => { setMobileNav(mobile.matches); if (!mobile.matches) setNavOpen(false) }
     media.addEventListener('change', update)
-    compact.addEventListener('change', updateCompact)
     mobile.addEventListener('change', updateMobile)
-    return () => { media.removeEventListener('change', update); compact.removeEventListener('change', updateCompact); mobile.removeEventListener('change', updateMobile) }
+    return () => { media.removeEventListener('change', update); mobile.removeEventListener('change', updateMobile) }
   }, [])
   useEffect(() => {
     if (!rejected) return
@@ -297,7 +339,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
   }, [dark])
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(() => setToast(undefined), toast.error ? 6500 : 4500)
+    const timer = window.setTimeout(() => setToast(undefined), toast.duration)
     return () => window.clearTimeout(timer)
   }, [toast])
   useEffect(() => {
@@ -321,17 +363,25 @@ export default function App({ demo = false }: { demo?: boolean }) {
     return () => window.removeEventListener('keydown', handler)
   }, [authView, dialog, view, navOpen])
 
-  function notify(message: string, error = false) { setToast({ message, error, key: Date.now() }) }
+  function notify(message: string, options: boolean | { error?: boolean; detail?: string; action?: { label: string; run: () => void }; duration?: number } = false) {
+    const opts = typeof options === 'boolean' ? { error: options } : options
+    const dot = message.indexOf('. ')
+    const title = opts.detail !== undefined || dot < 0 ? message.replace(/\.$/, '') : message.slice(0, dot)
+    const detail = opts.detail ?? (dot >= 0 ? message.slice(dot + 2) : undefined)
+    const error = Boolean(opts.error)
+    setToast({ key: Date.now(), title, detail, error, action: opts.action, duration: opts.duration ?? (error ? 6500 : opts.action ? 6000 : 4500) })
+  }
   function start(kind: DialogKind) {
     setFormError(''); setAmount(''); setReference(''); setPassword(''); setNote(''); setStep(1); setDialog(kind)
     if (kind === 'refund') setRefundReview(false)
-    if (kind === 'payment') setMethod('Cash')
+    if (kind === 'payment') setMethod(firstMethod)
   }
   function perform(action: () => void) {
     if (processing.current) return
     processing.current = true
     setBusy(true); setFormError('')
-    window.setTimeout(() => { action(); setBusy(false); processing.current = false }, 220)
+    action()
+    setBusy(false); processing.current = false
   }
   function go(next: View) {
     if (next === view || busy) return
@@ -391,7 +441,8 @@ export default function App({ demo = false }: { demo?: boolean }) {
       setHeldCarts(current => current.filter(hold => hold.id !== discardId))
       setDiscardId(null)
       setDialog(null)
-      notify('Held sale discarded.')
+      const restored = heldCarts.find(hold => hold.id === discardId)
+      notify('Held sale discarded', { detail: restored ? `Sale H${String(restored.id).padStart(2, '0')} was removed from your held sales.` : undefined, action: restored ? { label: 'Undo', run: () => { setHeldCarts(current => [restored, ...current]); notify('Held sale restored.') } } : undefined })
     })
   }
   function openCheckout() {
@@ -420,11 +471,11 @@ export default function App({ demo = false }: { demo?: boolean }) {
   }
   function selectWaiting(order: Order, actor = user) {
     if (busy) return
-    const actorRole = staff.find(member => member.id === actor)!.role
+    const actorRole = staffList.find(member => member.id === actor)!.role
     const actorShift = shifts.find(item => item.user === actor && !item.closed)
     const mayClaim = canTakePayment(actorRole, dedicated, grants) && !todayClosed &&
       (actorShift ? actorShift.date === TODAY : !shiftsOn)
-    setSelection(order.number); setMethod('Cash'); setAmount(''); setReference(''); setFormError('')
+    setSelection(order.number); setMethod(firstMethod); setAmount(''); setReference(''); setFormError('')
     setOrders(previous => previous.map(item => {
       if (item.status !== 'Awaiting') return item
       const release = view === 'Cashier' && item.number === selection && item.lock === user && (order.number !== item.number || actor !== user)
@@ -541,13 +592,15 @@ export default function App({ demo = false }: { demo?: boolean }) {
   const titles: Record<DialogKind, string> = {
     demo: 'Demo controls', notifications: 'Notifications', shortcuts: 'Keyboard shortcuts', shift: shift ? 'Close shift' : 'Open shift', payment: 'Take payment', send: 'Send to cashier', clear: 'Clear this cart?', return: 'Return to sender', details: `Order #${selected?.number ?? ''}`, void: 'Void order', refund: 'Refund order', cancel: 'Cancel waiting order', close: 'Close trading day', reopen: 'Reopen trading day', summary: 'End-of-day summary', receipt: 'Receipt preview', held: 'Held sales', discardHold: 'Discard held sale?',
   }
-  const filteredOrders = dayOrders.filter(o => (statusFilter === 'All statuses' || o.status === statusFilter) && (staffFilter === 'All staff' || o.sender === staffFilter || o.paidBy === staffFilter) && `${o.number} ${staffName(o.sender)} ${o.lines.map(line => medicineById(line.id).name).join(' ')}`.toLowerCase().includes(orderSearch.replace(/^#/, '').trim().toLowerCase())).sort((a, b) => b.number - a.number)
+const metricStatus = orderMetric === 'net' || orderMetric === 'items' ? 'Paid' : orderMetric === 'voided' ? 'Voided' : orderMetric === 'refunded' ? 'Refunded' : null
+const metricLabel = orderMetric === 'net' ? 'Paid' : orderMetric === 'items' ? 'Paid items' : orderMetric === 'voided' ? 'Voided' : orderMetric === 'refunded' ? 'Refunded' : ''
+const filteredOrders = dayOrders.filter(o => (statusFilter === 'All statuses' || o.status === statusFilter) && (!metricStatus || o.status === metricStatus) && (staffFilter === 'All staff' || o.sender === staffFilter || o.paidBy === staffFilter) && `${o.number} ${staffName(o.sender)} ${o.lines.map(line => medicineById(line.id).name).join(' ')}`.toLowerCase().includes(orderSearch.replace(/^#/, '').trim().toLowerCase())).sort((a, b) => b.number - a.number)
   const alertCount = medicines.filter(isAlert).length
   const myNotices = notices.filter(notice => notice.user === user)
   const waitingTotal = waiting.reduce((sum, order) => sum + totalOf(order.lines), 0)
   const canCheckOut = pays && canWork && !locked
   const nextWaiting = waiting.find(order => !order.lock || order.lock === user) ?? waiting[0]
-  const demoCashier = staff.find(member => member.role === 'Cashier')!
+  const demoCashier = staffList.find(member => member.role === 'Cashier') ?? staffList[0]
   const closeDetails = () => {
     setDialog(null)
     requestAnimationFrame(() => detailsButton.current?.focus())
@@ -576,40 +629,55 @@ export default function App({ demo = false }: { demo?: boolean }) {
   }}/></div>
 
   return <div data-theme={dark ? 'dark' : 'light'} className="rp-workspace h-dvh overflow-hidden bg-page pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-sm text-ink">
-    {navOpen && <div className="fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px] sm:hidden" aria-hidden="true" onClick={() => setNavOpen(false)}/>}
-    <aside id="workspace-sidebar" inert={mobileNav && !navOpen} className={`fixed inset-y-0 left-[env(safe-area-inset-left)] z-40 flex w-[248px] flex-col border-r border-line bg-chrome pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[transform,width] duration-200 ease-out sm:z-20 sm:translate-x-0 sm:transition-[width] ${navOpen ? 'translate-x-0' : '-translate-x-full'} ${expanded ? 'sm:w-[194px]' : 'sm:w-[64px]'}`}>
-      <button onClick={() => { setNavOpen(false); go('POS') }} className="mx-3 mt-2 mb-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl text-left" aria-label="RayPos home">
-        <span className="grid size-10 shrink-0 place-items-center"><img src={dark ? '/raypos-mark-dark.png' : '/raypos-mark-light.png'} alt="" draggable={false} className="size-7 object-contain"/></span>
-        {labels && <span className="min-w-0 animate-arrive truncate whitespace-nowrap font-display text-[19px] leading-tight font-medium tracking-[-0.02em]">Ray<span className="text-accent">P</span>os</span>}
-      </button>
-      <div className="mt-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-2.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {(['WORKSPACE', 'MANAGEMENT'] as const).map((group, index) => <div key={group} className={index ? 'mt-2 border-t border-line pt-2' : ''}>
-          {labels && <div aria-hidden="true" className="px-2.5 py-1.5 text-[11px] font-medium tracking-[0.08em] text-muted uppercase">{group}</div>}
-          <nav aria-label={index ? 'Management' : 'Workspace'} className="space-y-0.5">{nav.slice(index ? 3 : 0, index ? undefined : 3).map(([label, icon]) => <button key={label} title={label} aria-label={label === 'Cashier' ? `Cashier, ${waiting.length} waiting` : label} aria-current={view === label ? 'page' : undefined} onClick={() => go(label)} className={`relative flex min-h-11 w-full items-center gap-2.5 overflow-hidden rounded-xl font-medium transition-colors duration-150 ease-out focus-visible:outline-offset-[-2px] ${labels ? 'px-2.5' : 'justify-center'} ${view === label ? 'bg-tint text-accent' : 'text-muted hover:bg-hover hover:text-ink'}`}><Icon name={icon}/>{labels && <span className="animate-arrive whitespace-nowrap">{label}</span>}{label === 'Cashier' && <span key={waiting.length} className={`inline-grid min-w-[18px] animate-tick place-items-center rounded-full px-1 text-xs leading-[18px] font-medium ${labels ? 'ml-auto' : 'absolute top-0.5 right-0.5'} ${view === label ? 'bg-panel text-accent' : 'bg-soft text-muted'}`}>{waiting.length}</span>}</button>)}</nav>
+    {navOpen && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" aria-hidden="true" onClick={() => setNavOpen(false)}/>}
+    <aside id="workspace-sidebar" inert={mobileNav && !navOpen} className={`fixed inset-y-0 left-[env(safe-area-inset-left)] z-40 flex w-[220px] flex-col border-r border-line bg-[var(--sidebar-bg)] text-[var(--sidebar-fg)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-[transform,width] duration-150 ease-out md:z-20 md:translate-x-0 md:transition-[width] ${navOpen ? 'translate-x-0' : '-translate-x-full'} ${expanded ? 'md:w-[200px]' : 'md:w-[60px]'}`}>
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-white/20 px-3">
+        <button onClick={() => { setNavOpen(false); go('POS') }} className="flex h-10 min-w-0 items-center gap-2.5 text-left text-white" aria-label="RayPos home">
+          <span className="grid size-8 shrink-0 place-items-center bg-white"><img src="/raypos-mark-light.png" alt="" draggable={false} className="size-5 object-contain"/></span>
+          {labels && <span className="min-w-0 truncate whitespace-nowrap text-[18px] leading-none font-extrabold tracking-[-0.02em]">RayPos</span>}
+        </button>
+
+      </div>
+      <div className={`mt-2 min-h-0 flex-1 overscroll-contain rp-sidebar-scroll py-1 ${labels ? 'overflow-y-auto px-2' : 'overflow-visible px-1.5'}`}>
+        {(['Workspace', 'Management'] as const).map((group, index) => <div key={group} className={index ? 'mt-3 border-t border-white/20 pt-2' : ''}>
+          {labels && <div aria-hidden="true" className="px-2 pb-1 text-[13px] font-semibold text-[var(--sidebar-muted)]">{group}</div>}
+          <nav aria-label={group} className="space-y-0.5">{nav.slice(index ? 3 : 0, index ? undefined : 3).map(([label, icon]) => {
+            const active = view === label
+            return <button key={label} aria-label={label === 'Cashier' ? `Cashier, ${waiting.length} waiting` : label} aria-current={active ? 'page' : undefined} onClick={() => go(label)} className={`group/nav relative flex h-10 w-full shrink-0 items-center gap-2.5 text-[14px] font-semibold transition-colors duration-150 ease-out ${labels ? 'px-2.5' : 'justify-center px-0'} ${active ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)]' : 'text-[var(--sidebar-fg)] hover:bg-white/10 hover:text-white'}`}>
+              <Icon name={icon}/>
+              {labels && <span className="whitespace-nowrap">{label}</span>}
+              {label === 'Cashier' && <span key={waiting.length} className={`inline-grid min-w-[20px] place-items-center px-1.5 font-mono text-[13px] leading-[20px] font-semibold tabular-nums ${labels ? 'ml-auto' : 'absolute top-0 right-0'} ${active ? 'bg-white text-[var(--sidebar-bg)]' : 'bg-white text-[var(--sidebar-bg)]'}`}>{waiting.length}</span>}
+              {!labels && <span aria-hidden="true" className="pointer-events-none invisible absolute left-full z-50 ml-2.5 whitespace-nowrap border border-line bg-panel px-2.5 py-1.5 text-[13px] font-semibold text-ink opacity-0 transition-opacity duration-150 group-hover/nav:visible group-hover/nav:opacity-100 group-focus-visible/nav:visible group-focus-visible/nav:opacity-100">{label}{label === 'Cashier' && waiting.length > 0 ? ` (${waiting.length})` : ''}</span>}
+            </button>
+          })}</nav>
         </div>)}
       </div>
-      <div className="shrink-0 space-y-0.5 border-t border-line p-2.5">
-        <button type="button" onClick={() => setSidebarPreference(!expanded)} aria-expanded={expanded} aria-controls="workspace-sidebar" title={expanded ? 'Collapse sidebar' : 'Expand sidebar'} aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'} className={`hidden min-h-10 w-full items-center gap-2.5 overflow-hidden rounded-xl text-xs font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink sm:flex ${labels ? 'px-2' : 'justify-center px-0'}`}><span className="grid size-5 shrink-0 place-items-center"><span className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}><Icon name="sidebar" size={17}/></span></span>{labels && <span className="animate-arrive">Collapse sidebar</span>}</button>
-        {demo && <button onClick={() => { setNavOpen(false); start('demo') }} title="Demo controls" aria-label="Demo controls" className={`flex min-h-9 w-full items-center gap-2 overflow-hidden rounded-xl text-left text-xs font-medium whitespace-nowrap text-muted hover:bg-hover hover:text-ink ${labels ? 'px-2' : 'min-h-10 justify-center px-0'}`}><span className="grid size-5 shrink-0 place-items-center"><Icon name="demo" size={16}/></span>{labels && <><span className="animate-arrive">Demo controls</span><span className="ml-auto opacity-60"><Icon name="right" size={14}/></span></>}</button>}
+      <div className="shrink-0 space-y-0.5 border-t border-white/20 p-2">
+        <button type="button" onClick={() => setSidebarPreference(!expanded)} aria-expanded={expanded} aria-controls="workspace-sidebar" aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'} className={`group/nav relative hidden h-10 w-full items-center gap-2.5 text-[13px] font-semibold whitespace-nowrap text-[var(--sidebar-fg)] hover:bg-white/10 hover:text-white md:flex ${labels ? 'px-2.5' : 'justify-center px-0'}`}><span className={`transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}><Icon name="sidebar" size={17}/></span>{labels ? <span>Collapse</span> : <span aria-hidden="true" className="pointer-events-none invisible absolute left-full z-50 ml-2.5 whitespace-nowrap border border-line bg-panel px-2.5 py-1.5 text-[13px] font-semibold text-ink opacity-0 group-hover/nav:visible group-hover/nav:opacity-100">Expand</span>}</button>
+        {demo && <button onClick={() => { setNavOpen(false); start('demo') }} aria-label="Demo controls" className={`group/nav relative flex h-10 w-full items-center gap-2.5 text-left text-[13px] font-semibold whitespace-nowrap text-[var(--sidebar-fg)] hover:bg-white/10 hover:text-white ${labels ? 'px-2.5' : 'justify-center px-0'}`}><Icon name="demo" size={16}/>{labels ? <span>Demo controls</span> : <span aria-hidden="true" className="pointer-events-none invisible absolute left-full z-50 ml-2.5 whitespace-nowrap border border-line bg-panel px-2.5 py-1.5 text-[13px] font-semibold text-ink opacity-0 group-hover/nav:visible group-hover/nav:opacity-100">Demo controls</span>}</button>}
       </div>
     </aside>
-    <div className={`flex h-full min-w-0 flex-col transition-[padding-left] duration-200 ease-out ${expanded ? 'sm:pl-[194px]' : 'sm:pl-[64px]'}`}>
-      <header className="relative z-20 flex h-[calc(56px+env(safe-area-inset-top))] shrink-0 items-center gap-1.5 border-b border-line bg-chrome px-2.5 pt-[env(safe-area-inset-top)] sm:px-3.5">
-        <button className={`${iconButton} border border-line sm:hidden`} aria-label="Open navigation" aria-expanded={navOpen} aria-controls="workspace-sidebar" onClick={() => setNavOpen(true)}><Icon name="sidebar" size={19}/></button>
-        <div className="relative hidden min-w-0 max-w-[300px] flex-1 items-center sm:flex">
-          <span className="pointer-events-none absolute left-3 text-muted"><Icon name="search" size={17}/></span>
-          <input ref={searchRef} aria-label="Search medicine catalog" placeholder="Search medicines…" value={search} onChange={e => { setSearch(e.target.value); setPage(1); if (view !== 'POS') go('POS') }} className="h-10 w-full min-w-0 rounded-xl border border-transparent bg-soft pr-18 pl-9 text-sm text-ink placeholder:text-muted transition-colors duration-150 ease-out hover:border-line hover:bg-soft focus:border-accent"/>
-          <kbd className="pointer-events-none absolute right-2.5 rounded-md bg-panel px-1.5 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-line">Ctrl K</kbd>
+    <div className={`flex h-full min-w-0 flex-col transition-[padding-left] duration-150 ease-out ${expanded ? 'md:pl-[200px]' : 'md:pl-[60px]'}`}>
+      <header className="relative z-20 flex h-[calc(56px+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-chrome px-4 pt-[env(safe-area-inset-top)]">
+        <button className="inline-grid size-10 shrink-0 place-items-center border border-line bg-panel text-ink hover:bg-soft md:hidden" aria-label="Open navigation" aria-expanded={navOpen} aria-controls="workspace-sidebar" onClick={() => setNavOpen(true)}><Icon name="sidebar" size={18}/></button>
+        <div className="relative min-w-0 max-w-[360px] flex-1">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><Icon name="search" size={16}/></span>
+          <input ref={searchRef} aria-label="Global search" placeholder="Search medicines, orders…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} className="h-10 w-full min-w-0 border border-line bg-panel pr-16 pl-9 text-[15px] font-medium text-ink placeholder:text-muted focus:border-brand focus:outline-none"/>
+          <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 border border-line bg-soft px-1.5 py-0.5 font-mono text-[13px] leading-none font-medium text-ink sm:inline-block">⌘K</kbd>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <button className={iconButton} disabled={refreshing || busy} title="Refresh workspace" aria-label="Refresh workspace" onClick={refreshWorkspace}><span className={refreshing ? 'motion-safe:animate-spin' : ''}><Icon name="refresh" size={17}/></span></button>
-          <button onClick={() => start('shift')} title={shift ? 'Manage open shift' : 'Open shift'} className="hidden min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink min-[480px]:flex"><span className={`size-2 rounded-full ${overnight ? 'bg-caution' : shift ? 'bg-positive motion-safe:animate-live' : 'bg-muted'}`}/><span className="hidden md:inline">{overnight ? 'Overnight shift' : shift ? 'Shift open' : shiftsOn ? 'Shift closed' : 'Shifts off'}</span><span className="md:hidden"><Icon name="clock" size={17}/></span></button>
-          <button className={`${iconButton} !hidden min-[480px]:!inline-grid`} title={dark ? 'Light mode' : 'Dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} onClick={() => setDark(value => !value)}><Icon name={dark ? 'sun' : 'moon'}/></button>
-          <button className={`${iconButton} relative !hidden min-[480px]:!inline-grid`} aria-label={myNotices.length ? `Notifications, ${myNotices.length} new` : 'Notifications'} title="Notifications" onClick={() => start('notifications')}><Icon name="bell"/>{(waiting.length > 0 || alertCount > 0 || myNotices.length > 0) && <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-primary ring-2 ring-panel"/>}</button>
-          <Dropdown label={`Account menu for ${profileName}`} trigger={<span className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-tint text-xs font-medium text-accent">{initial(profileName).slice(0, 2)}</span><span className="hidden max-w-[145px] truncate lg:block">{profileName}</span></span>} options={[...(compactHeader ? [{ value: 'shift', label: 'Manage shift' }, { value: 'notifications', label: 'Notifications' }, { value: 'theme', label: dark ? 'Light mode' : 'Dark mode' }] : []), ...(demo ? [{ value: 'demo', label: 'Demo controls' }] : []), ...(session ? [{ value: 'logout', label: 'Sign out' }] : [{ value: 'login', label: 'Sign in' }, { value: 'signup', label: 'Create an account' }])]} onChange={action => {
-            if (action === 'demo') start('demo')
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <button onClick={() => start('shift')} title={shift ? 'Manage open shift' : 'Open shift'} className="hidden h-10 items-center gap-2 whitespace-nowrap border border-line bg-panel px-3 text-[13px] font-semibold text-ink hover:bg-soft sm:flex"><span className={`size-2.5 ${overnight ? 'bg-[var(--status-amber)]' : shift ? 'bg-[var(--status-green)]' : 'bg-[var(--status-grey)]'}`}/><span>{overnight ? 'Overnight' : shift ? 'Shift open' : shiftsOn ? 'Shift closed' : 'Shifts off'}</span></button>
+          <button type="button" onClick={() => setDark(value => !value)} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark} className="inline-grid size-10 shrink-0 place-items-center border border-line bg-panel text-ink hover:bg-soft"><Icon name={dark ? 'sun' : 'moon'} size={18}/></button>
+          <button className="relative inline-grid size-10 shrink-0 place-items-center border border-line bg-panel text-ink hover:bg-soft" aria-label={myNotices.length ? `Notifications, ${myNotices.length} new` : 'Notifications'} onClick={() => start('notifications')}><Icon name="bell" size={18}/>{(waiting.length > 0 || alertCount > 0 || myNotices.length > 0) && <span className="absolute top-1.5 right-1.5 size-2.5 bg-[var(--status-red)]"/>}</button>
+          <Dropdown label={`Account menu for ${profileName}`} trigger={<span className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center bg-brand text-[13px] font-extrabold text-white">{initial(profileName).slice(0, 2)}</span><span className="hidden max-w-[130px] truncate text-[14px] font-semibold text-ink lg:block">{profileName}</span></span>} options={[
+            { value: 'refresh', label: 'Refresh workspace' },
+            { value: 'shift', label: 'Manage shift' },
+            ...(demo ? [{ value: 'demo', label: 'Demo controls' }] : []),
+            ...(session ? [{ value: 'logout', label: 'Sign out' }] : [{ value: 'login', label: 'Sign in' }, { value: 'signup', label: 'Create an account' }]),
+          ]} onChange={action => {
+            if (action === 'refresh') refreshWorkspace()
+            else if (action === 'demo') start('demo')
             else if (action === 'shift' || action === 'notifications') start(action)
-            else if (action === 'theme') setDark(value => !value)
             else if (action === 'logout') {
               clearSession()
               if (demo) { setSession(null); openAuth('login') }
@@ -620,20 +688,14 @@ export default function App({ demo = false }: { demo?: boolean }) {
         </div>
       </header>
       <div className="@container/workspace relative min-h-0 flex-1 overflow-hidden">
-      <div key={view} inert={dialog === 'details' || refreshing} aria-busy={refreshing} className="h-full overflow-y-auto overscroll-contain sm:[scrollbar-gutter:stable]">
-      <main className={`@container animate-arrive px-3 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))] sm:px-4 xl:px-5 ${view === 'POS' || view === 'Cashier' ? '@max-[820px]/workspace:pb-[calc(70px+env(safe-area-inset-bottom))]' : ''}`}>
-        {demo && <div role="status" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-soft px-3.5 py-2 text-xs text-muted">
-          <Badge tone="blue">Demo</Badge>
-          <span>Sample pharmacy data. Changes reset on refresh.</span>
-          <a href={dashboardHref()} className="ml-auto font-medium text-accent hover:underline">Open the real dashboard</a>
-        </div>}
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div>
-            <h1 className="font-display text-[22px] leading-tight font-semibold tracking-[-0.03em] whitespace-nowrap sm:text-[24px]">{view === 'POS' ? 'Point of Sale' : view === 'Cashier' ? 'Cashier queue' : view === 'Orders' ? 'Orders' : view}</h1>
-            <p className="mt-0.5 text-[13px] text-muted">{view === 'POS' ? 'Find medicines, build a cart, and process pharmacy sales.' : view === 'Cashier' ? 'Review the order, collect payment, and issue a receipt.' : view === 'Orders' ? 'Review transactions and reconcile the trading day.' : 'Pharmacy workspace'}</p>
+      <div key={view} inert={dialog === 'details' || refreshing} aria-busy={refreshing} className="rp-page-scroll rp-no-scrollbar h-full overflow-y-auto overscroll-contain">
+      <main className={`@container rp-page-enter p-4 pb-[calc(16px+env(safe-area-inset-bottom))] ${view === 'POS' || view === 'Cashier' ? '@max-[820px]/workspace:pb-[calc(70px+env(safe-area-inset-bottom))]' : ''}`}>
+        {view !== 'Inventory' && view !== 'Staff' && view !== 'Settings' && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-[28px] leading-[1.15] font-extrabold tracking-[-0.02em] text-ink">{view === 'POS' ? 'POS' : view}</h1>
+  
           </div>
-          {view !== 'Orders' && <div className="hidden items-center gap-1.5 px-1 text-[13px] font-medium whitespace-nowrap text-muted sm:flex"><Icon name="calendar" size={16}/><time dateTime={TODAY}>{displayDate(TODAY, true)}</time></div>}
-        </div>
+        )}
         {overnight && <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-caution-soft px-4 py-2 text-caution"><Icon name="alert"/><span className="flex-1 font-medium">Your shift was left open overnight.</span><button className={`${button} underline`} onClick={() => start('shift')}>Close shift</button></div>}
         {view === 'POS' && <>
           <div className="grid items-start gap-4 @min-[820px]/workspace:grid-cols-[minmax(0,1fr)_292px] @min-[1100px]/workspace:grid-cols-[minmax(0,1fr)_320px]">
@@ -663,7 +725,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
                       <td className="px-3 py-3.5"><Badge tone={m.pom ? 'blue' : 'neutral'}>{m.pom ? 'POM' : 'OTC'}</Badge></td>
                       <td className="px-3 py-3.5 font-medium whitespace-nowrap tabular-nums">{m.price.toFixed(2)}</td>
                       <td className="px-3 py-3.5"><span className={`font-medium tabular-nums ${!stock ? 'text-negative' : stock <= m.reorder ? 'text-caution' : 'text-positive'}`} title={!stock ? 'Out of stock' : stock <= m.reorder ? 'Low stock' : 'In stock'}>{stock}<span className="sr-only">{!stock ? ' · out of stock' : stock <= m.reorder ? ' · low stock' : ' · in stock'}</span></span></td>
-                      <td className="px-3 py-3.5 text-[13px] whitespace-nowrap text-muted">{expiryDate(m.expiry)}{(expired(m) || soon(m)) && <div className="mt-1"><Badge tone={expired(m) ? 'bad' : 'warning'}>{expired(m) ? 'Expired' : 'Expiring soon'}</Badge></div>}</td>
+                      <td className="px-3 py-3.5 text-[13px] whitespace-nowrap text-muted">{expiryDate(m.expiry)}{(expired(m) || soon(m, settings.expiryWarningDays)) && <div className="mt-1"><Badge tone={expired(m) ? 'bad' : 'warning'}>{expired(m) ? 'Expired' : 'Expiring soon'}</Badge></div>}</td>
                       <td className="px-3 py-3.5 pr-4 text-right sm:pr-5"><button title={expired(m) ? 'Expired · cannot be dispensed' : !stock ? 'Out of stock' : `Add ${m.name}`} aria-label={expired(m) ? `${m.name} is expired` : `Add ${m.name}`} onClick={event => { if (expired(m)) event.stopPropagation(); add(m) }} disabled={!cartAllowed || (!expired(m) && stock <= inCart)} className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full border border-transparent px-2.5 text-xs font-medium text-accent transition-all duration-150 ease-out hover:bg-tint active:scale-95 disabled:cursor-not-allowed disabled:bg-transparent disabled:text-muted disabled:opacity-35 ${expired(m) ? 'text-negative hover:bg-negative-soft' : ''} ${inCart ? 'bg-tint opacity-100' : 'opacity-70'} group-hover:opacity-100`}><Icon name={expired(m) ? 'alert' : 'plus'} size={14}/><span>{expired(m) ? 'Expired' : 'Add'}</span></button></td>
                     </tr>
                   })}</tbody>
@@ -680,7 +742,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
                         <span className="min-w-0 flex-1"><strong className="block truncate">{m.name}</strong><span className="block truncate text-muted">{m.strength} · {expired(m) ? <span className="text-negative">Expired</span> : <span className={`font-medium ${!stock ? 'text-negative' : stock <= m.reorder ? 'text-caution' : 'text-positive'}`}>{stock}<span className="sr-only">{!stock ? ' out of stock' : stock <= m.reorder ? ' low stock' : ' in stock'}</span></span>}</span></span>
                         <span className="text-muted transition-transform group-open:rotate-180"><Icon name="chevron" size={14}/></span>
                       </summary>
-                      <dl className="mb-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-soft p-2"><dt className="text-muted">Pack</dt><dd>{m.pack}</dd><dt className="text-muted">Category</dt><dd>{m.category} · {m.pom ? 'POM' : 'OTC'}</dd><dt className="text-muted">Stock</dt><dd className={`font-medium ${!stock ? 'text-negative' : stock <= m.reorder ? 'text-caution' : 'text-positive'}`}>{stock}<span className="sr-only">{!stock ? ' out of stock' : stock <= m.reorder ? ' low stock' : ' in stock'}</span></dd><dt className="text-muted">Expiry</dt><dd>{expiryDate(m.expiry)}{expired(m) ? ' · Expired' : soon(m) ? ' · Expiring soon' : ''}</dd></dl>
+                      <dl className="mb-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg bg-soft p-2"><dt className="text-muted">Pack</dt><dd>{m.pack}</dd><dt className="text-muted">Category</dt><dd>{m.category} · {m.pom ? 'POM' : 'OTC'}</dd><dt className="text-muted">Stock</dt><dd className={`font-medium ${!stock ? 'text-negative' : stock <= m.reorder ? 'text-caution' : 'text-positive'}`}>{stock}<span className="sr-only">{!stock ? ' out of stock' : stock <= m.reorder ? ' low stock' : ' in stock'}</span></dd><dt className="text-muted">Expiry</dt><dd>{expiryDate(m.expiry)}{expired(m) ? ' · Expired' : soon(m, settings.expiryWarningDays) ? ' · Expiring soon' : ''}</dd></dl>
                     </details>
                     <span className="flex min-h-11 shrink-0 items-center font-medium whitespace-nowrap tabular-nums">{money(m.price)}</span>
                     <button className={`inline-grid size-9 shrink-0 place-items-center rounded-full border border-line bg-soft ${expired(m) ? 'text-negative' : 'text-accent'} transition-colors duration-150 hover:bg-tint active:scale-95 disabled:cursor-not-allowed disabled:opacity-40`} disabled={disabled} aria-label={expired(m) ? `${m.name} is expired` : `Add ${m.name}`} title={expired(m) ? 'Expired · cannot be dispensed' : !stock ? 'Out of stock' : `Add ${m.name}`} onClick={event => { if (expired(m)) event.stopPropagation(); add(m) }}><Icon name={expired(m) ? 'alert' : 'plus'} size={17}/></button>
@@ -769,7 +831,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
                     <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-panel text-muted"><Icon name="lock" size={16}/></span><div className="min-w-0"><p className="font-medium text-ink">{todayClosed ? 'Trading day closed' : locked ? `Open with ${staffName(selected.lock!)}` : !pays ? 'Cashier access required' : 'Open a shift to take payment'}</p><p className="mt-0.5 text-xs leading-5 text-muted">{todayClosed ? 'Reopen the trading day from Orders to take payment.' : locked ? 'This order is open with another staff member. Ask them to release it.' : !pays ? 'Switch to a cashier account to collect payment.' : 'Open your shift before taking payment.'}</p></div></div>
                     {!todayClosed && !pays && <button type="button" className={`${outline} group w-full`} onClick={() => switchStaff(demoCashier.id)}>Switch to demo cashier <span className="transition-transform duration-150 ease-out group-hover:translate-x-0.5"><Icon name="arrow" size={16}/></span></button>}
                     {!todayClosed && !locked && pays && !canWork && <button type="button" className={`${outline} w-full`} onClick={() => start('shift')}>{overnight ? 'Manage overnight shift' : 'Open shift'}</button>}
-                  </div> : <PaymentFields method={method} setMethod={setMethod} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} total={checkoutTotal} disabled={busy}/>}
+                  </div> : <PaymentFields method={method} setMethod={setMethod} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} total={checkoutTotal} disabled={busy} enabled={enabledMethods}/>}
                   {errorMessage}
                   {canCheckOut && <button type="submit" className={`${primary} hidden w-full @min-[820px]/workspace:inline-flex`} disabled={busy || !paymentReady(method, amount, checkoutTotal, reference)}><Icon name="check" size={17}/>{busy ? 'Recording payment…' : 'Confirm payment'}</button>}
                 </form>
@@ -788,43 +850,86 @@ export default function App({ demo = false }: { demo?: boolean }) {
         </div>}
         {view === 'Orders' && <>
           <section aria-label="Trading day summary" className="mb-4 grid grid-cols-2 gap-2.5 @min-[790px]:grid-cols-4">
-            {[
-              { label: date === TODAY ? 'Net sales today' : 'Net sales', value: totals.net, prior: priorTotals.net, format: money, detail: 'Payments less refunds', accent: true },
-              { label: 'Items sold', value: totals.items, prior: priorTotals.items, format: asCount, detail: 'Units in paid orders' },
-              { label: 'Voided orders', value: totals.voids, prior: priorTotals.voids, format: asCount, detail: 'Sales reversed by staff' },
-              { label: 'Refunded sales', value: totals.refunds, prior: priorTotals.refunds, format: money, detail: `${totals.refundCount} ${totals.refundCount === 1 ? 'refund' : 'refunds'} recorded` },
-            ].map(metric => {
+            {([
+              { id: 'net', label: date === TODAY ? 'Net sales today' : 'Net sales', value: totals.net, prior: priorTotals.net, format: money, detail: 'Payments less refunds' },
+              { id: 'items', label: 'Items sold', value: totals.items, prior: priorTotals.items, format: asCount, detail: 'Units in paid orders' },
+              { id: 'voided', label: 'Voided orders', value: totals.voids, prior: priorTotals.voids, format: asCount, detail: 'Sales reversed by staff' },
+              { id: 'refunded', label: 'Refunded sales', value: totals.refunds, prior: priorTotals.refunds, format: money, detail: `${totals.refundCount} ${totals.refundCount === 1 ? 'refund' : 'refunds'} recorded` },
+            ] as const).map(metric => {
               const change = diffOf(metric.value, metric.prior)
-              return <article key={metric.label.startsWith('Net sales') ? 'net' : metric.label} className={`${panel} min-w-0 px-4 py-3`}>
-                <p className="truncate text-xs font-medium text-muted">{metric.label}</p>
-                <AnimatedValue value={metric.value} format={metric.format} className="mt-1.5 block font-display text-[22px] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums"/>
-                <p className="mt-1.5 truncate text-xs text-muted">{metric.detail}</p>
-                <div className="mt-2.5 flex items-center gap-x-1.5 border-t border-faintline pt-2 text-xs whitespace-nowrap text-muted">
-                  {hasPrior ? <><span className={`inline-flex shrink-0 items-center gap-1 ${change > 0 ? 'text-positive' : change < 0 ? 'text-negative' : 'text-muted'}`}>{change !== 0 && <Icon name={change > 0 ? 'trendUp' : 'trendDown'} size={13}/>}<span className="tabular-nums">{change === 0 ? 'No change' : `${change > 0 ? '+' : '−'}${metric.format(Math.abs(change))}`}</span></span><span className="truncate">vs {displayDate(priorDate, true)}</span></> : <span>No prior-day data</span>}
-                </div>
-              </article>
+              const active = orderMetric === metric.id
+              return <button key={metric.id} type="button" aria-pressed={active} onClick={() => { setOrderMetric(current => current === metric.id ? 'all' : metric.id); setStatusFilter('All statuses') }} className={`relative min-w-0 overflow-hidden rounded-xl border px-4 py-3 text-left transition-colors duration-150 ease-out ${active ? 'border-primary bg-primary text-white' : 'border-line bg-panel hover:bg-soft'}`}>
+                <span className={`block truncate text-xs font-medium ${active ? 'text-white/85' : 'text-muted'}`}>{metric.label}</span>
+                <AnimatedValue value={metric.value} format={metric.format} className={`mt-1.5 block font-display text-[22px] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums ${active ? 'text-white' : 'text-ink'}`}/>
+                <span className={`mt-1.5 block truncate text-xs ${active ? 'text-white/85' : 'text-muted'}`}>{metric.detail}</span>
+                <span className={`mt-2.5 flex items-center gap-x-1.5 border-t pt-2 text-xs whitespace-nowrap ${active ? 'border-white/25 text-white/85' : 'border-faintline text-muted'}`}>
+                  {hasPrior ? <><span className={`inline-flex shrink-0 items-center gap-1 ${active ? 'text-white' : change > 0 ? 'text-positive' : change < 0 ? 'text-negative' : 'text-muted'}`}>{change !== 0 && <Icon name={change > 0 ? 'trendUp' : 'trendDown'} size={13}/>}<span className="tabular-nums">{change === 0 ? 'No change' : `${change > 0 ? '+' : '−'}${metric.format(Math.abs(change))}`}</span></span><span className="truncate">vs {displayDate(priorDate, true)}</span></> : <span>No prior-day data</span>}
+                </span>
+                {active && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] bg-white/80"/>}
+              </button>
             })}
           </section>
           <section className={`${panel} @container min-w-0`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5"><div><h2 className="font-display text-[15px] font-semibold">{date === TODAY ? 'Today’s orders' : `Orders · ${displayDate(date, true)}`}</h2>{dayClosed && <p className="mt-0.5 text-muted">Closed trading day · read-only</p>}{reopenNotes[date] && <p className="mt-1 text-muted">Reopened: {reopenNotes[date]}</p>}</div><div className="flex flex-wrap gap-2">{dayClosed && <button className={outline} onClick={() => start('summary')}><Icon name="orders" size={17}/> View summary</button>}{rights.manageDay && <button className={primary} onClick={() => start(dayClosed ? 'reopen' : 'close')}><Icon name={dayClosed ? 'clock' : 'lock'} size={17}/>{dayClosed ? 'Reopen day' : 'Close day'}</button>}</div></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-5"><div><div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-[15px] font-semibold">{orderMetric !== 'all' ? `${metricLabel}: ${filteredOrders.length}` : date === TODAY ? 'Today’s orders' : `Orders · ${displayDate(date, true)}`}</h2>{orderMetric !== 'all' && <button type="button" onClick={() => { setOrderMetric('all'); setStatusFilter('All statuses') }} className="rounded-md px-2 py-1 text-xs font-semibold text-accent underline underline-offset-2 hover:bg-tint">Clear</button>}</div>{dayClosed && <p className="mt-0.5 text-muted">Closed trading day · read-only</p>}{reopenNotes[date] && <p className="mt-1 text-muted">Reopened: {reopenNotes[date]}</p>}</div><div className="flex flex-wrap gap-2">{dayClosed && <button className={outline} onClick={() => start('summary')}><Icon name="orders" size={17}/> View summary</button>}{rights.manageDay && <button className={primary} onClick={() => start(dayClosed ? 'reopen' : 'close')}><Icon name={dayClosed ? 'clock' : 'lock'} size={17}/>{dayClosed ? 'Reopen day' : 'Close day'}</button>}</div></div>
             <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5">
               <input ref={orderSearchRef} aria-label="Search orders" className={`${filterField} min-w-[160px] flex-1 basis-[180px]`} placeholder="Search orders…" value={orderSearch} onChange={e => setOrderSearch(e.target.value)}/>
-              <Dropdown label="Order status" value={statusFilter} className="w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[140px]" options={['All statuses', ...statuses].map(status => ({ value: status, label: status }))} onChange={setStatusFilter}/>
-              <Dropdown label="Staff filter" value={staffFilter} className="w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[150px]" options={[{ value: 'All staff', label: 'All staff' }, ...staff.map(member => ({ value: member.id, label: member.name }))]} onChange={setStaffFilter}/>
-              <input aria-label="Trading date" type="date" className={`${filterField} w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[150px]`} value={date} max={TODAY} onChange={e => setDate(e.target.value || TODAY)}/>
+              <Dropdown label="Order status" value={statusFilter} className="w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[140px]" options={['All statuses', ...statuses].map(status => ({ value: status, label: status }))} onChange={value => { setStatusFilter(value); setOrderMetric('all') }}/>
+              <Dropdown label="Staff filter" value={staffFilter} className="w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[150px]" options={[{ value: 'All staff', label: 'All staff' }, ...staffList.map(member => ({ value: member.id, label: member.name }))]} onChange={setStaffFilter}/>
+              <DateField label="Trading date" compact value={date} max={TODAY} onChange={value => setDate(value || TODAY)} className="w-[calc(50%-4px)] min-w-[130px] @min-[650px]:w-[150px]"/>
             </div>
-            {filteredOrders.length ? <div className="overflow-x-auto" tabIndex={0} aria-label="Orders table"><table className="w-full text-left"><thead className="border-y border-faintline bg-soft/50 text-xs text-muted"><tr>{['Order', 'Time', 'Staff', 'Items', 'Payment', 'Status', 'Total', ''].map((col, i) => <th key={col || i} scope="col" className={`px-2 py-2.5 font-medium whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5 ${i >= 1 && i <= 4 ? 'hidden @min-[650px]:table-cell' : ''} ${i === 6 ? 'text-right' : ''}`}>{col || <span className="sr-only">Details</span>}</th>)}</tr></thead><tbody className="divide-y divide-faintline">{filteredOrders.map(o => <tr key={o.number} onClick={event => { if ((event.target as HTMLElement).closest('button')) return; detailsButton.current = null; setSelection(o.number); start('details') }} className="group/row cursor-pointer transition-colors duration-150 ease-out hover:bg-hover"><th scope="row" className="py-3.5 pr-2 pl-4 whitespace-nowrap font-medium tabular-nums sm:pl-5">#{o.number}</th><td className="hidden px-2 py-3.5 whitespace-nowrap text-[13px] text-muted tabular-nums @min-[650px]:table-cell">{o.time}</td><td className="hidden px-2 py-3.5 text-[13px] whitespace-nowrap @min-[650px]:table-cell">{staffName(o.sender)}</td><td className="hidden px-2 py-3.5 text-[13px] tabular-nums @min-[650px]:table-cell">{countOf(o.lines)}</td><td className="hidden px-2 py-3.5 text-[13px] @min-[650px]:table-cell">{o.method || '—'}</td><td className="px-2 py-3.5"><Badge tone={statusTone[o.status]}>{o.status}</Badge>{o.note && <p className="mt-1 max-w-[170px] truncate text-[11px] leading-4 text-muted" title={o.note}>{o.note}</p>}</td><td className="px-2 py-3.5 text-right font-medium whitespace-nowrap tabular-nums">{money(totalOf(o.lines))}</td><td className="py-3.5 pr-4 pl-2 text-right sm:pr-5"><button className={`${button} min-w-11 !gap-1 !px-2.5 text-xs text-accent hover:bg-tint`} aria-label={`View details for order ${o.number}`} onClick={event => { detailsButton.current = event.currentTarget; setSelection(o.number); start('details') }}><span className="hidden @min-[650px]:inline">Details</span><span className="transition-transform duration-150 ease-out group-hover/row:translate-x-0.5"><Icon name="right" size={14}/></span></button></td></tr>)}</tbody></table></div> : <Empty icon="orders" title="No orders found">Choose another date or adjust your filters.</Empty>}
+            {filteredOrders.length ? <div className="overflow-x-auto" tabIndex={0} aria-label="Orders table"><table className="w-full text-left"><thead className="rp-thead border-y border-line text-xs"><tr>{['Order', 'Time', 'Staff', 'Items', 'Payment', 'Status', 'Total', ''].map((col, i) => <th key={col || i} scope="col" className={`px-2 py-2.5 font-medium whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5 ${i >= 1 && i <= 4 ? 'hidden @min-[650px]:table-cell' : ''} ${i === 6 ? 'text-right' : ''}`}>{col || <span className="sr-only">Details</span>}</th>)}</tr></thead><tbody className="divide-y divide-faintline">{filteredOrders.map(o => <tr key={o.number} onClick={event => { if ((event.target as HTMLElement).closest('button')) return; detailsButton.current = null; setSelection(o.number); start('details') }} className="group/row cursor-pointer transition-colors duration-150 ease-out hover:bg-hover"><th scope="row" className="py-3.5 pr-2 pl-4 whitespace-nowrap font-medium tabular-nums sm:pl-5">#{o.number}</th><td className="hidden px-2 py-3.5 whitespace-nowrap text-[13px] text-muted tabular-nums @min-[650px]:table-cell">{o.time}</td><td className="hidden px-2 py-3.5 text-[13px] whitespace-nowrap @min-[650px]:table-cell">{staffName(o.sender)}</td><td className="hidden px-2 py-3.5 text-[13px] tabular-nums @min-[650px]:table-cell">{countOf(o.lines)}</td><td className="hidden px-2 py-3.5 text-[13px] @min-[650px]:table-cell">{o.method || '—'}</td><td className="px-2 py-3.5"><Badge tone={statusTone[o.status]}>{o.status}</Badge>{o.note && <p className="mt-1 max-w-[170px] truncate text-[11px] leading-4 text-muted" title={o.note}>{o.note}</p>}</td><td className="px-2 py-3.5 text-right font-medium whitespace-nowrap tabular-nums">{money(totalOf(o.lines))}</td><td className="py-3.5 pr-4 pl-2 text-right sm:pr-5"><button className={`${button} min-w-11 !gap-1 !px-2.5 text-xs text-accent hover:bg-tint`} aria-label={`View details for order ${o.number}`} onClick={event => { detailsButton.current = event.currentTarget; setSelection(o.number); start('details') }}><span className="hidden @min-[650px]:inline">Details</span><span className="transition-transform duration-150 ease-out group-hover/row:translate-x-0.5"><Icon name="right" size={14}/></span></button></td></tr>)}</tbody></table></div> : <Empty icon="orders" title="No orders found">Choose another date or adjust your filters.</Empty>}
             <details className="group border-t border-line">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-[13px] font-medium text-muted transition-colors duration-150 hover:bg-hover hover:text-ink sm:px-5 [&::-webkit-details-marker]:hidden">Net sales by payment method <span className="transition-transform group-open:rotate-180"><Icon name="chevron" size={16}/></span></summary>
               <dl className="grid gap-2 border-t border-faintline px-4 py-3 sm:grid-cols-3 sm:px-5">{totals.byMethod.map(row => <div key={row.method} className="flex items-center justify-between gap-2 rounded-xl bg-soft px-3 py-2.5 text-[13px]"><dt className="flex items-center gap-2 text-muted"><Icon name={paymentIcons[row.method]} size={16}/>{row.method}</dt><dd className="font-medium tabular-nums">{money(row.total)}</dd></div>)}</dl>
             </details>
           </section>
         </>}
-        {view !== 'POS' && view !== 'Cashier' && view !== 'Orders' && <section className={panel}><Empty icon={nav.find(([label]) => label === view)![1]} title="In progress">{demo ? `The ${view.toLowerCase()} workspace isn’t part of this demo yet.` : `The ${view.toLowerCase()} workspace isn’t built yet.`}</Empty></section>}
+        {view === 'Inventory' && (
+          <InventoryView
+            products={invProducts}
+            setProducts={setInvProducts}
+            batches={invBatches}
+            setBatches={setInvBatches}
+            invoices={invInvoices}
+            setInvoices={setInvInvoices}
+            globalQuery={search}
+            notify={notify}
+            expiryDays={settings.expiryWarningDays}
+            lowStockDefault={settings.lowStockDefault}
+          />
+        )}
+        {view === 'Reports' && (
+          <ReportsView
+            orders={orders}
+            products={invProducts}
+            batches={invBatches}
+            expenses={invExpenses}
+            setExpenses={setInvExpenses}
+            currentUser={user}
+            totalOf={totalOf}
+            notify={notify}
+          />
+        )}
+        {view === 'Staff' && (
+          <StaffView
+            staff={staffList}
+            setStaff={updater => setStaffList(updater)}
+            shifts={shifts}
+            orders={orders}
+            totalOf={totalOf}
+            settings={settings}
+            currentUser={user}
+            isOwner={person.role === 'Owner'}
+            notify={notify}
+          />
+        )}
+        {view === 'Settings' && (
+          <SettingsView settings={settings} onSave={saveSettings} currentRole={person.role} notify={notify}/>
+        )}
       </main>
       </div>
       {refreshing && <><span className="sr-only" role="status">Refreshing workspace</span><RefreshSkeleton view={view}/></>}
-      {!refreshing && dialog !== 'details' && (view === 'POS' || view === 'Cashier' && selected?.status === 'Awaiting' && canCheckOut) && <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 border-t border-line bg-chrome px-3 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.35)] @min-[820px]/workspace:hidden">
+      {!refreshing && dialog !== 'details' && (view === 'POS' || view === 'Cashier' && selected?.status === 'Awaiting' && canCheckOut) && <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 border-t border-line bg-chrome px-3 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] @min-[820px]/workspace:hidden">
         {view === 'POS' ? <>
           <button className={`${outline} !px-2`} aria-label={`View cart, ${countOf(cart)} items`} onClick={() => { cartPanel.current?.focus({ preventScroll: true }); cartPanel.current?.scrollIntoView({ block: 'start' }) }}><Icon name="cart" size={16}/> Cart <Badge>{countOf(cart)}</Badge></button>
           <button className={`${primary} !px-2.5`} onClick={openCheckout} disabled={!cart.length || !cartAllowed}>{pays ? 'Take payment' : 'Send to cashier'}</button>
@@ -864,7 +969,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
       </div>
     </div>
     {dialog && dialog !== 'details' && <Modal key={dialog} title={titles[dialog]} busy={busy} onClose={() => setDialog(view === 'Orders' && ['void', 'refund', 'receipt', 'cancel'].includes(dialog) ? 'details' : null)}>
-      {dialog === 'demo' && <DemoControls user={user} switchUser={switchStaff} dedicated={dedicated} setDedicated={setDedicated} shiftsOn={shiftsOn} setShiftsOn={setShiftsOn} grants={grants} setGrants={setGrants}/>}
+      {dialog === 'demo' && <DemoControls user={user} switchUser={switchStaff} members={staffList} dedicated={dedicated} setDedicated={setDedicated} shiftsOn={shiftsOn} setShiftsOn={setShiftsOn} grants={grants} setGrants={setGrants}/>}
       {dialog === 'held' && (myHolds.length ? <div className="space-y-3">
         <p className="text-muted">{!cartAllowed ? 'Held sales are read-only while the trading day is closed.' : cart.length ? 'Resuming a held sale will put your current cart on hold.' : 'Resume a draft to continue the sale. Stock is not reserved.'}</p>
         <ul className="space-y-2">{myHolds.map(hold => (
@@ -927,7 +1032,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
       </form>}
       {dialog === 'payment' && <form className="space-y-5" onSubmit={e => { e.preventDefault(); const payment = validatePayment(cartTotal); if (payment) finishCart(payment) }}>
         <p className="flex items-center justify-between rounded-xl bg-soft px-4 py-3 text-[13px] font-medium"><span>Total payable</span><span className="font-display text-lg font-semibold text-accent tabular-nums">{money(cartTotal)}</span></p>
-        <PaymentFields method={method} setMethod={setMethod} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} total={cartTotal} disabled={busy}/>
+        <PaymentFields method={method} setMethod={setMethod} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} total={cartTotal} disabled={busy} enabled={enabledMethods}/>
         {errorMessage}
         <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
           <button type="button" className={outline} disabled={busy} onClick={() => setDialog(null)}>Cancel</button>
@@ -1010,12 +1115,13 @@ export default function App({ demo = false }: { demo?: boolean }) {
         </div>
       </form>}
       {dialog === 'receipt' && selected && <div className="space-y-5">
-        <div data-print className="relative isolate mx-auto w-full max-w-[300px] overflow-hidden rounded-xl border border-line bg-panel px-5 py-6 text-[12px] leading-5 text-ink shadow-[0_1px_3px_rgb(0_0_0/0.25)]">
+        <div data-print className="relative isolate mx-auto w-full max-w-[300px] overflow-hidden rounded-xl border border-line bg-panel px-5 py-6 text-[12px] leading-5 text-ink">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 grid place-items-center"><span className="-rotate-[28deg] font-display text-[52px] leading-none font-semibold tracking-[-0.04em] text-ink/[0.05] select-none">RayPos</span></div>
           <header className="text-center">
-            <p className="font-display text-[17px] leading-tight font-semibold tracking-[-0.02em]">{pharmacy.name}</p>
-            <p className="mt-1 text-muted">{pharmacy.branch}</p>
-            <p className="text-muted tabular-nums">{pharmacy.phone}</p>
+            <p className="font-display text-[17px] leading-tight font-semibold tracking-[-0.02em]">{settings.pharmacyName}</p>
+            {settings.receiptHeader && <p className="mt-0.5 text-muted">{settings.receiptHeader}</p>}
+            <p className="mt-1 text-muted">{settings.address}</p>
+            <p className="text-muted tabular-nums">{settings.phone}</p>
           </header>
           <div className="my-3.5 border-t border-dashed border-line"/>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[11px]">
@@ -1045,8 +1151,7 @@ export default function App({ demo = false }: { demo?: boolean }) {
           {selected.note && <p className="mt-3 break-words text-[11px] text-muted">Note: {selected.note}</p>}
           <div className="my-3.5 border-t border-dashed border-line"/>
           <footer className="text-center text-[11px] text-muted">
-            <p className="font-medium text-ink">Thank you for choosing {pharmacy.name}.</p>
-            <p className="mt-0.5">Keep this receipt for returns and refunds.</p>
+            {settings.receiptFooter && <p className="font-medium text-ink">{settings.receiptFooter}</p>}
             <p className="mt-2 text-[10px] font-medium tracking-[0.18em] uppercase">Powered by RayPos</p>
           </footer>
         </div>
@@ -1065,10 +1170,17 @@ export default function App({ demo = false }: { demo?: boolean }) {
       </form>}
       {dialog === 'summary' && closings[date] && <div className="space-y-4"><div data-print className="space-y-2 rounded-xl border border-line p-4"><h3 className="font-display text-lg font-semibold">RayPos · Trading day summary</h3><p>{displayDate(date)} · Closed by {staffName(closings[date].by)} at {closings[date].time}</p><dl className="space-y-1 border-t border-line pt-2">{[['Net sales', money(totals.net)], ...totals.byMethod.map(row => [row.method, money(row.total)]), ['Items sold', totals.items], ['Voids', totals.voids], ['Refunds', money(totals.refunds)], ['Counted cash', money(closings[date].counted)], ['Expected cash', money(closings[date].expected)], ['Difference', money(diffOf(closings[date].counted, closings[date].expected))]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="font-medium">{value}</dd></div>)}</dl>{closings[date].note && <p className="border-t border-line pt-2">Note: {closings[date].note}</p>}</div><button className={primary} onClick={() => window.print()}><Icon name="print" size={17}/> Print summary</button></div>}
     </Modal>}
-    {toast && <div key={toast.key} className="fixed right-[max(16px,env(safe-area-inset-right))] top-[calc(68px+env(safe-area-inset-top))] z-40 flex max-w-[min(380px,calc(100%-32px))] animate-drop items-center gap-2.5 rounded-xl border border-line bg-soft px-4 py-3 text-[13px] text-ink shadow-[var(--shadow-float)]">
-      <span className={`shrink-0 ${toast.error ? 'text-negative' : 'text-positive'}`}><Icon name={toast.error ? 'alert' : 'check'} size={16}/></span>
-      <p role={toast.error ? 'alert' : 'status'} className="min-w-0 flex-1 leading-5">{toast.message}</p>
-      <button className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-tint hover:text-ink" aria-label="Dismiss notification" onClick={() => setToast(undefined)}><Icon name="x" size={15}/></button>
+    {toast && <div key={toast.key} role={toast.error ? 'alert' : 'status'} aria-live={toast.error ? 'assertive' : 'polite'} className={`fixed right-[max(16px,env(safe-area-inset-right))] top-[calc(68px+env(safe-area-inset-top))] z-40 w-[min(360px,calc(100%-32px))] animate-drop overflow-hidden rounded-xl border text-[13px] ${toast.error ? 'border-negative/30 bg-negative-soft text-negative' : 'border-accent/25 bg-tint text-ink'}`}>
+      <div className="flex items-start gap-2.5 px-4 py-3">
+        <span className={`mt-0.5 shrink-0 ${toast.error ? 'text-negative' : 'text-accent'}`}><Icon name={toast.error ? 'alert' : 'check'} size={16}/></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold leading-5">{toast.title}</p>
+          {toast.detail && <p className={`mt-0.5 truncate text-xs leading-5 ${toast.error ? 'text-negative/90' : 'text-muted'}`}>{toast.detail}</p>}
+        </div>
+        {toast.action && <button type="button" className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-accent underline underline-offset-2 hover:bg-panel" onClick={() => { toast.action?.run(); setToast(undefined) }}>{toast.action.label}</button>}
+        <button className={`grid size-7 shrink-0 place-items-center rounded-md ${toast.error ? 'text-negative hover:bg-negative/10' : 'text-muted hover:bg-panel hover:text-ink'}`} aria-label="Dismiss notification" onClick={() => setToast(undefined)}><Icon name="x" size={14}/></button>
+      </div>
+      <span aria-hidden="true" className="block h-[3px] origin-left animate-timer bg-current/40" style={{ animationDuration: `${toast.duration}ms` }}/>
     </div>}
   </div>
 }
