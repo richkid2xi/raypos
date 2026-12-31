@@ -1,31 +1,26 @@
 from django import forms
 from dal import autocomplete
-from .models import Product, Order, Invoice, InvoiceItem, WorkspaceStock
+from .models import Expense, Product, Order, Invoice, InvoiceItem, WorkspaceStock
 
 
 class ProductForm(forms.ModelForm):
-    """Admin-only: create a new entry in the global catalog."""
     class Meta:
         model = Product
-        fields = ['name', 'supplier', 'category', 'form', 'expiration']
+        fields = ['name', 'supplier', 'category', 'form', 'status']
 
 
 class UpdateForm(forms.ModelForm):
-    """Admin-only: edit an existing catalog product."""
     class Meta:
         model = Product
-        fields = ['name', 'supplier', 'Batch', 'category', 'form',
-                  'status', 'expiration', 'new_expiration']
+        fields = ['name', 'supplier', 'category', 'form', 'status']
 
 
 class ProductStockForm(forms.ModelForm):
-    """Any authenticated user in the workspace: set price + stock."""
     class Meta:
         model = WorkspaceStock
-        fields = ['price', 'quantity', 'min_stock']
+        fields = ['price', 'min_stock']
         widgets = {
             'price': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
-            'quantity': forms.NumberInput(attrs={'min': '0'}),
             'min_stock': forms.NumberInput(attrs={'min': '0'}),
         }
 
@@ -74,7 +69,43 @@ class InvoiceitemForm(forms.ModelForm):
             },
         ),
     )
+    batch_number = forms.CharField(
+        max_length=100,
+        label='Batch number',
+        widget=forms.TextInput(attrs={'placeholder': 'e.g. AMX-2025-01'}),
+    )
 
     class Meta:
         model = InvoiceItem
-        fields = ['product', 'quantity', 'selling_price', 'cost_price', 'expiry']
+        fields = ['product', 'batch_number', 'quantity',
+                  'selling_price', 'cost_price', 'expiry']
+
+
+class ExpenseForm(forms.ModelForm):
+    """
+    Record a business cost. `recorded_by` and `workspace` are set in
+    the view — not exposed to the form.
+    """
+    class Meta:
+        model = Expense
+        fields = ['category', 'amount', 'spent_on', 'description']
+        widgets = {
+            'amount': forms.NumberInput(attrs={
+                'step': '0.01', 'min': '0.01',
+                'placeholder': '0.00',
+            }),
+            'spent_on': forms.DateInput(attrs={'type': 'date'}),
+            'description': forms.TextInput(attrs={
+                'placeholder': 'Optional note, e.g. "March electricity bill"',
+            }),
+        }
+        labels = {
+            'spent_on': 'Date incurred',
+            'description': 'Description (optional)',
+        }
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get('amount')
+        if amount is not None and amount <= 0:
+            raise forms.ValidationError('Amount must be greater than zero.')
+        return amount

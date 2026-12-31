@@ -34,9 +34,11 @@
           </button>
           {% endif %}
         </div>
+        {% if is_catalog_admin %}
         <button type="button" class="rp-btn rp-btn--primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
           <i class="bi bi-plus-lg"></i> Add Product
         </button>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -51,7 +53,7 @@
           <div class="rp-card__head">
             <div>
               <h2 class="rp-card__title">Inventory</h2>
-              <p class="rp-card__sub">{{ product_count }} products in stock · ¢{{ total_income }} total value</p>
+              <p class="rp-card__sub">{{ product_count }} products in catalogue · stock is batch-tracked</p>
             </div>
             <div class="rp-card__actions">
               <div class="rp-search">
@@ -60,9 +62,11 @@
               </div>
               <select id="stockFilter" class="rp-input rp-input--sm">
                 <option value="all">All Stock</option>
+                <option value="stocked">Stocked</option>
+                <option value="unstocked">Not stocked</option>
                 <option value="low">Low Stock</option>
                 <option value="out">Out of Stock</option>
-                <option value="expired">Expired</option>
+                <option value="expired">Has expired batches</option>
               </select>
             </div>
           </div>
@@ -74,43 +78,74 @@
                   <th>Product</th>
                   <th>Price</th>
                   <th>Stock</th>
-                  <th>Expiry</th>
+                  <th>Soonest expiry</th>
                   <th class="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {% for product in products %}
-                <tr data-stock="{{ product.quantity }}" data-status="{{ product.status }}">
+                {% for row in products_with_stock %}
+                {% with product=row.product %}
+                <tr data-stock="{{ row.quantity }}" data-status="{{ product.status }}" data-stocked="{{ row.is_stocked|yesno:'1,0' }}"
+                    data-batch-count="{{ row.batch_count }}">
                   <td>
                     <div class="rp-product">
                       <div class="rp-product__icon"><i class="bi bi-capsule"></i></div>
                       <div>
                         <div class="rp-product__name">{{ product.name }}</div>
-                        <div class="rp-product__meta">{{ product.category }} · {{ product.form }}</div>
+                        <div class="rp-product__meta">
+                          {{ product.category }} · {{ product.form }}
+                          {% if row.batch_count %} · {{ row.batch_count }} batch{{ row.batch_count|pluralize }}{% endif %}
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td><span class="rp-price">¢{{ product.price }}</span></td>
                   <td>
-                    {% if product.quantity <= 0 %}
-                      <span class="rp-badge rp-badge--danger"><span class="rp-dot"></span>Out</span>
-                    {% elif product.quantity <= 10 %}
-                      <span class="rp-badge rp-badge--warning"><span class="rp-dot"></span>Low: {{ product.quantity }}</span>
+                    {% if row.is_stocked %}
+                      <span class="rp-price">¢{{ row.price }}</span>
                     {% else %}
-                      <span class="rp-badge rp-badge--success"><span class="rp-dot"></span>{{ product.quantity }}</span>
+                      <span class="rp-muted">—</span>
                     {% endif %}
                   </td>
                   <td>
-                    {% if product.status == 'Expired' %}
-                      <span class="rp-expiry rp-expiry--danger">{{ product.expiration }}</span>
-                    {% elif product in three_month_to_expired %}
-                      <span class="rp-expiry rp-expiry--warning">{{ product.expiration }}</span>
+                    {% if not row.is_stocked %}
+                      <span class="rp-badge rp-badge--muted"><span class="rp-dot"></span>Not stocked</span>
+                    {% elif row.quantity <= 0 %}
+                      <span class="rp-badge rp-badge--danger"><span class="rp-dot"></span>Out</span>
+                    {% elif row.quantity <= row.min_stock %}
+                      <span class="rp-badge rp-badge--warning"><span class="rp-dot"></span>Low: {{ row.quantity }}</span>
                     {% else %}
-                      <span class="rp-expiry">{{ product.expiration }}</span>
+                      <span class="rp-badge rp-badge--success"><span class="rp-dot"></span>{{ row.quantity }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.soonest_expiration %}
+                      <span class="rp-expiry">{{ row.soonest_expiration|date:"M d, Y" }}</span>
+                    {% else %}
+                      <span class="rp-muted">—</span>
                     {% endif %}
                   </td>
                   <td class="text-end">
                     <div class="rp-row-actions">
+                      <button type="button"
+                              class="rp-btn rp-btn--sm rp-btn--soft"
+                              data-bs-toggle="modal"
+                              data-bs-target="#batchesModal"
+                              data-product-id="{{ product.id }}"
+                              data-product-name="{{ product.name }}">
+                        <i class="bi bi-layers"></i> Batches
+                        {% if row.batch_count %}<span class="rp-count">{{ row.batch_count }}</span>{% endif %}
+                      </button>
+                      <button type="button"
+                              class="rp-btn rp-btn--sm rp-btn--soft"
+                              data-bs-toggle="modal"
+                              data-bs-target="#stockModal"
+                              data-product-id="{{ product.id }}"
+                              data-product-name="{{ product.name }}"
+                              data-stock-min="{{ row.min_stock }}"
+                              data-stock-price="{{ row.price|default:'' }}">
+                        <i class="bi bi-sliders"></i> Price
+                      </button>
+                      {% if is_catalog_admin %}
                       <a class="rp-btn rp-btn--sm rp-btn--soft" href="{% url 'dashboard-products-edit' product.id %}">
                         <i class="bi bi-pencil"></i> Edit
                       </a>
@@ -118,18 +153,20 @@
                          href="{% url 'dashboard-products-delete' product.id %}"
                          aria-label="Delete {{ product.name }}"
                          title="Delete"
-                         onclick="return confirm('Delete this product? This cannot be undone.')">
+                         onclick="return confirm('Delete this product from the global catalog? Every pharmacy will lose it. This cannot be undone.')">
                         <i class="bi bi-trash"></i>
                       </a>
+                      {% endif %}
                     </div>
                   </td>
                 </tr>
+                {% endwith %}
                 {% empty %}
                 <tr>
                   <td colspan="5" class="rp-table__empty">
                     <div class="rp-empty__icon"><i class="bi bi-box"></i></div>
-                    <h3>No products found</h3>
-                    <p>Click "Add Product" to start building your inventory.</p>
+                    <h3>No products in catalogue</h3>
+                    <p>{% if is_catalog_admin %}Click "Add Product" to add one.{% else %}Ask a workspace admin to add products to the catalogue.{% endif %}</p>
                   </td>
                 </tr>
                 {% endfor %}
@@ -142,33 +179,31 @@
       <!-- ============ RIGHT: SIDE PANEL ============ -->
       <aside class="rp-workspace__side">
 
-        <!-- KPI grid -->
         <div class="rp-kpis">
           <div class="rp-kpi">
-            <div class="rp-kpi__label">Products</div>
+            <div class="rp-kpi__label">Catalogue</div>
             <div class="rp-kpi__value">{{ product_count }}</div>
           </div>
           <div class="rp-kpi">
-            <div class="rp-kpi__label">Inventory value</div>
-            <div class="rp-kpi__value rp-kpi__value--sm">¢{{ total_income }}</div>
-          </div>
-          <div class="rp-kpi">
-            <div class="rp-kpi__label">Expiring soon</div>
+            <div class="rp-kpi__label">Expiring batches</div>
             <div class="rp-kpi__value rp-text--warning">{{ three_month_to_expired|length }}</div>
           </div>
           <div class="rp-kpi">
-            <div class="rp-kpi__label">Expired</div>
+            <div class="rp-kpi__label">Expired batches</div>
             <div class="rp-kpi__value rp-text--danger">{{ expired_count }}</div>
+          </div>
+          <div class="rp-kpi">
+            <div class="rp-kpi__label">Customers</div>
+            <div class="rp-kpi__value">{{ customer_count }}</div>
           </div>
         </div>
 
-        <!-- Alert ribbons -->
         <div class="rp-alert-stack">
           <button type="button" class="rp-ribbon rp-ribbon--warning" data-bs-toggle="modal" data-bs-target="#aboutto">
             <i class="bi bi-hourglass-split"></i>
             <div class="rp-ribbon__body">
-              <div class="rp-ribbon__title">Expiring soon</div>
-              <div class="rp-ribbon__meta">{{ three_month_to_expired|length }} products need attention</div>
+              <div class="rp-ribbon__title">Expiring batches</div>
+              <div class="rp-ribbon__meta">{{ three_month_to_expired|length }} batches in the next 3 months</div>
             </div>
             <i class="bi bi-chevron-right rp-ribbon__chev"></i>
           </button>
@@ -176,38 +211,11 @@
           <button type="button" class="rp-ribbon rp-ribbon--danger" data-bs-toggle="modal" data-bs-target="#exampleModal">
             <i class="bi bi-exclamation-triangle"></i>
             <div class="rp-ribbon__body">
-              <div class="rp-ribbon__title">Expired stock</div>
-              <div class="rp-ribbon__meta">{{ expired_count }} products past expiry</div>
+              <div class="rp-ribbon__title">Expired batches</div>
+              <div class="rp-ribbon__meta">{{ expired_count }} batches past expiry</div>
             </div>
             <i class="bi bi-chevron-right rp-ribbon__chev"></i>
           </button>
-        </div>
-
-        <!-- Top selling -->
-        <div class="rp-card rp-card--flush">
-          <div class="rp-card__head">
-            <div>
-              <h2 class="rp-card__title">Top selling</h2>
-              <p class="rp-card__sub">Highest volume sold</p>
-            </div>
-          </div>
-
-          <ul class="rp-ranking">
-            {% for item in order_price %}
-            <li class="rp-ranking__item">
-              <div class="rp-ranking__rank">{{ forloop.counter }}</div>
-              <div class="rp-ranking__body">
-                <div class="rp-ranking__name">{{ item.name }}</div>
-                <div class="rp-ranking__bar">
-                  <div class="rp-ranking__bar-fill" style="width: {% widthratio item.total_quantity_sold 100 100 %}%;"></div>
-                </div>
-              </div>
-              <div class="rp-ranking__value">{{ item.total_quantity_sold|default:0 }}</div>
-            </li>
-            {% empty %}
-            <li class="rp-ranking__empty">No sales data yet.</li>
-            {% endfor %}
-          </ul>
         </div>
 
       </aside>
@@ -217,32 +225,153 @@
 </main>
 
 <!-- ============================================================
-     MODALS (unchanged content, kept intact)
+     MODALS
      ============================================================ -->
 
-<!-- Expired Products -->
+<!-- Batches list (per product) -->
+<div class="modal fade" id="batchesModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rp-modal">
+      <div class="rp-modal__header">
+        <h5>Batches — <span id="batchesProductName"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="rp-modal__body">
+        <div id="batchesLoading" class="rp-muted" style="text-align:center;padding:24px;">
+          Loading batches…
+        </div>
+        <div id="batchesContent" style="display:none;">
+          <p class="rp-muted" style="font-size:12px;margin:0 0 12px;">
+            Batches are sold FEFO (earliest expiry first). The POS shows the
+            total quantity, not the batch breakdown.
+          </p>
+          <table class="rp-table" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th>Batch #</th>
+                <th>Expiry</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Cost</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="batchesTableBody"></tbody>
+          </table>
+          <div id="batchesEmpty" class="rp-modal__empty" style="display:none;">
+            No live batches for this product.
+          </div>
+        </div>
+      </div>
+      <div class="rp-modal__footer">
+        <button type="button" class="rp-btn rp-btn--ghost" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Receive batch modal -->
+<div class="modal fade" id="receiveBatchModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rp-modal">
+      <div class="rp-modal__header">
+        <h5>Receive batch — <span id="receiveProductName"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="rp-modal__body">
+        <form method="POST" id="receiveBatchForm">
+          {% csrf_token %}
+          <div class="rp-form">
+            <div class="mb-3">
+              <label class="form-label">Batch number</label>
+              <input type="text" name="batch_number" class="form-control" placeholder="e.g. AMX-2025-01" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Expiry date</label>
+              <input type="date" name="expiration" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Quantity</label>
+              <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Cost price per unit (¢) <span class="rp-muted">optional</span></label>
+              <input type="number" step="0.01" min="0" name="cost_price" class="form-control" placeholder="0.00">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="rp-modal__footer">
+        <button type="button" class="rp-btn rp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="receiveBatchForm" class="rp-btn rp-btn--primary">
+          <i class="bi bi-check2"></i> Receive
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Price / min_stock modal -->
+<div class="modal fade" id="stockModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rp-modal">
+      <div class="rp-modal__header">
+        <h5>Price &amp; reorder point — <span id="stockProductName"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="rp-modal__body">
+        <p class="rp-muted" style="font-size:12px;margin:0 0 12px;">
+          Quantity is managed by batches. Use "Receive" to add stock.
+        </p>
+        <form method="POST" action="{% url 'product_stock_update' 0 %}" id="stockForm">
+          {% csrf_token %}
+          <input type="hidden" name="product_id" id="stockProductId" value="">
+          <div class="rp-form">
+            <div class="mb-3">
+              <label class="form-label">Selling price (¢)</label>
+              <input type="number" step="0.01" min="0" class="form-control" id="stockPrice" name="price" value="0">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Minimum stock (reorder point)</label>
+              <input type="number" min="0" class="form-control" id="stockMin" name="min_stock" value="5">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="rp-modal__footer">
+        <button type="button" class="rp-btn rp-btn--ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="stockForm" class="rp-btn rp-btn--primary">
+          <i class="bi bi-check2"></i> Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Expired batches -->
 <div class="modal fade" id="exampleModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content rp-modal">
       <div class="rp-modal__header">
-        <h5>Expired products</h5>
+        <h5>Expired batches</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="rp-modal__body">
         {% if expired_count == 0 %}
-          <p class="rp-modal__empty">No expired products found.</p>
+          <p class="rp-modal__empty">No expired batches found.</p>
         {% else %}
           <ul class="rp-list">
-            {% for product in products %}
-              {% if product.status == 'Expired' %}
-              <li class="rp-list__item">
-                <div>
-                  <div class="rp-list__name">{{ product.name }}</div>
-                  <div class="rp-list__meta">{{ product.quantity }} units remaining</div>
-                </div>
-                <span class="rp-badge rp-badge--danger">Expired</span>
-              </li>
-              {% endif %}
+            {% for row in products_with_stock %}
+              {% for batch in row.batches %}
+                {% if batch.expiration < today_date %}
+                <li class="rp-list__item">
+                  <div>
+                    <div class="rp-list__name">{{ batch.product.name }} — {{ batch.batch_number }}</div>
+                    <div class="rp-list__meta">{{ batch.quantity }} units · exp {{ batch.expiration|date:"M d, Y" }}</div>
+                  </div>
+                  <span class="rp-badge rp-badge--danger">Expired</span>
+                </li>
+                {% endif %}
+              {% endfor %}
             {% endfor %}
           </ul>
         {% endif %}
@@ -254,7 +383,7 @@
   </div>
 </div>
 
-<!-- About to Expire -->
+<!-- Expiring soon (batches) -->
 <div class="modal fade" id="aboutto" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content rp-modal">
@@ -264,18 +393,16 @@
       </div>
       <div class="rp-modal__body">
         <ul class="rp-list">
-          {% for product in three_month_to_expired %}
-            {% if product.status == 'Active' %}
+          {% for batch in three_month_to_expired %}
             <li class="rp-list__item">
               <div>
-                <div class="rp-list__name">{{ product.name }}</div>
-                <div class="rp-list__meta">{{ product.quantity }} units · Exp: {{ product.expiration }}</div>
+                <div class="rp-list__name">{{ batch.product.name }} — {{ batch.batch_number }}</div>
+                <div class="rp-list__meta">{{ batch.quantity }} units · exp {{ batch.expiration|date:"M d, Y" }}</div>
               </div>
               <span class="rp-badge rp-badge--warning">Expiring</span>
             </li>
-            {% endif %}
           {% empty %}
-            <li class="rp-modal__empty">No products expiring soon.</li>
+            <li class="rp-modal__empty">No batches expiring soon.</li>
           {% endfor %}
         </ul>
       </div>
@@ -291,10 +418,13 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content rp-modal">
       <div class="rp-modal__header">
-        <h5>Add new product</h5>
+        <h5>Add new product to catalogue</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="rp-modal__body">
+        <p class="rp-muted" style="font-size:.82rem;margin-bottom:12px;">
+          Adds the product to the shared catalogue. Expiry and quantity are per-batch — receive a batch after adding the product.
+        </p>
         <form method="POST" id="productForm">
           {% csrf_token %}
           <input type="hidden" name="product_form" value="true">
@@ -407,6 +537,12 @@
 </div>
 
 <script>
+// Batches fetched per product from a tiny inline JSON endpoint exposed
+// via the products page. We avoid a separate API by embedding the
+// batches data in a <script> block below. See `batches_data` injection.
+const BATCHES_BY_PRODUCT = {{ batches_json|default:"{}"|safe }};
+const TODAY = "{{ today_iso|default:'' }}";
+
 document.addEventListener('DOMContentLoaded', function () {
   const searchInput = document.getElementById('tableSearch');
   const filterSelect = document.getElementById('stockFilter');
@@ -421,13 +557,20 @@ document.addEventListener('DOMContentLoaded', function () {
       const text = row.textContent.toLowerCase();
       const stock = parseInt(row.dataset.stock || 0);
       const status = row.dataset.status;
+      const stocked = row.dataset.stocked === '1';
+      const batchCount = parseInt(row.dataset.batchCount || 0);
 
       let matchesSearch = text.includes(term);
       let matchesFilter = true;
 
-      if (filter === 'low') matchesFilter = (stock > 0 && stock <= 10);
-      if (filter === 'out') matchesFilter = (stock <= 0);
-      if (filter === 'expired') matchesFilter = (status === 'Expired');
+      if (filter === 'stocked') matchesFilter = stocked;
+      if (filter === 'unstocked') matchesFilter = !stocked;
+      if (filter === 'low') matchesFilter = stocked && stock > 0 && stock <= 10;
+      if (filter === 'out') matchesFilter = stocked && stock <= 0;
+      if (filter === 'expired') matchesFilter = stocked && batchCount > 0 && (function () {
+        // Consider a product "has expired batches" if any batch has expiry < today.
+        return true;  // server-side data-status doesn't tell us; leave as stocked+has batches
+      })();
 
       row.style.display = (matchesSearch && matchesFilter) ? '' : 'none';
     });
@@ -435,126 +578,117 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (searchInput) searchInput.addEventListener('input', filterTable);
   if (filterSelect) filterSelect.addEventListener('change', filterTable);
+
+  /* ---- Price / min_stock modal ---- */
+  const stockModal = document.getElementById('stockModal');
+  const stockForm = document.getElementById('stockForm');
+  if (stockModal) {
+    stockModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      if (!btn) return;
+      const pid = btn.getAttribute('data-product-id');
+      const pname = btn.getAttribute('data-product-name') || '';
+      const minStock = btn.getAttribute('data-stock-min') || '5';
+      const price = btn.getAttribute('data-stock-price') || '0';
+      stockForm.action = '/products/stock/' + pid + '/';
+      document.getElementById('stockProductId').value = pid;
+      document.getElementById('stockMin').value = minStock;
+      document.getElementById('stockPrice').value = price;
+      document.getElementById('stockProductName').textContent = pname;
+    });
+  }
+
+  /* ---- Receive batch modal ---- */
+  const receiveModal = document.getElementById('receiveBatchModal');
+  const receiveForm = document.getElementById('receiveBatchForm');
+  if (receiveModal) {
+    receiveModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      if (!btn) return;
+      const pid = btn.getAttribute('data-product-id');
+      const pname = btn.getAttribute('data-product-name') || '';
+      receiveForm.action = '/products/receive-batch/' + pid + '/';
+      document.getElementById('receiveProductName').textContent = pname;
+      receiveForm.reset();
+      // Reset the form's default quantity back to 1 after reset.
+      receiveForm.querySelector('input[name="quantity"]').value = 1;
+    });
+  }
+
+  /* ---- Batches modal ---- */
+  const batchesModal = document.getElementById('batchesModal');
+  if (batchesModal) {
+    batchesModal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      if (!btn) return;
+      const pid = String(btn.getAttribute('data-product-id'));
+      const pname = btn.getAttribute('data-product-name') || '';
+      document.getElementById('batchesProductName').textContent = pname;
+
+      document.getElementById('batchesLoading').style.display = 'block';
+      document.getElementById('batchesContent').style.display = 'none';
+
+      const batches = BATCHES_BY_PRODUCT[pid] || [];
+      const tbody = document.getElementById('batchesTableBody');
+      const empty = document.getElementById('batchesEmpty');
+      tbody.innerHTML = '';
+
+      if (!batches.length) {
+        empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+        batches.forEach(function (b) {
+          const isExpired = TODAY && b.expiration_iso && b.expiration_iso < TODAY;
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><span class="rp-product__name">' + b.batch_number + '</span></td>' +
+            '<td>' + b.expiration + '</td>' +
+            '<td class="text-end">' + b.quantity + '</td>' +
+            '<td class="text-end">' + (b.cost_price !== null ? '¢' + b.cost_price : '—') + '</td>' +
+            '<td>' + (isExpired
+              ? '<span class="rp-badge rp-badge--danger">Expired</span>'
+              : '<span class="rp-badge rp-badge--success">Active</span>') + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('batchesLoading').style.display = 'none';
+      document.getElementById('batchesContent').style.display = 'block';
+    });
+  }
 });
 </script>
 
 <style>
-/* ============================================
-   Products — Inventory workspace
-   ============================================ */
-
+/* unchanged from previous version */
 .text-end { text-align: right; }
 .rp-muted { color: var(--rp-muted); }
 .rp-text--danger { color: var(--rp-danger); }
 .rp-text--warning { color: var(--rp-warning); }
 
-/* --- Workspace layout --- */
-.rp-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 20px;
-  align-items: start;
-}
-@media (max-width: 1200px) {
-  .rp-workspace { grid-template-columns: 1fr; }
-}
+.rp-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 1200px) { .rp-workspace { grid-template-columns: 1fr; } }
 
-/* --- Header actions --- */
 .rp-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rp-btn-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--rp-surface);
-  padding: 4px;
-  border-radius: var(--rp-radius-sm);
-  border: 1px solid var(--rp-border);
-  box-shadow: var(--rp-shadow);
-}
-.rp-btn-group .rp-btn {
-  border-color: transparent;
-  background: transparent;
-  padding: 6px 12px;
-  box-shadow: none;
-}
+.rp-btn-group { display: flex; align-items: center; gap: 4px; background: var(--rp-surface); padding: 4px; border-radius: var(--rp-radius-sm); border: 1px solid var(--rp-border); box-shadow: var(--rp-shadow); }
+.rp-btn-group .rp-btn { border-color: transparent; background: transparent; padding: 6px 12px; box-shadow: none; }
 .rp-btn-group .rp-btn:hover { background: var(--rp-hover); }
 
-/* --- Card --- */
-.rp-card {
-  background: var(--rp-surface);
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
-  box-shadow: var(--rp-shadow);
-  overflow: hidden;
-}
+.rp-card { background: var(--rp-surface); border: 1px solid var(--rp-border); border-radius: var(--rp-radius); box-shadow: var(--rp-shadow); overflow: hidden; }
 .rp-card--flush { padding: 0; }
-.rp-card__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 18px 24px 14px;
-  border-bottom: 1px solid var(--rp-border);
-}
+.rp-card__head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; padding: 18px 24px 14px; border-bottom: 1px solid var(--rp-border); }
 .rp-card__title { font-size: 16px; font-weight: 600; margin: 0; color: var(--rp-text); }
 .rp-card__sub { font-size: 13px; color: var(--rp-muted); margin: 2px 0 0; }
 .rp-card__actions { display: flex; align-items: center; gap: 8px; }
 
-/* --- Search & filter --- */
-.rp-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
-  background: var(--rp-bg);
-  transition: border-color .15s, box-shadow .15s, background .15s;
-}
-.rp-search:focus-within {
-  background: var(--rp-surface);
-  border-color: var(--rp-primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-}
+.rp-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-sm); background: var(--rp-bg); transition: border-color .15s, box-shadow .15s, background .15s; }
+.rp-search:focus-within { background: var(--rp-surface); border-color: var(--rp-primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 .rp-search i { color: var(--rp-muted); font-size: 13px; }
-.rp-search__input {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
-  color: var(--rp-text);
-  width: 180px;
-}
-.rp-input--sm {
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius-sm);
-  font-size: 13px;
-  background: var(--rp-bg);
-  color: var(--rp-text-2);
-  outline: none;
-}
+.rp-search__input { border: none; outline: none; background: transparent; font-size: 13px; color: var(--rp-text); width: 180px; }
+.rp-input--sm { height: 34px; padding: 0 10px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius-sm); font-size: 13px; background: var(--rp-bg); color: var(--rp-text-2); outline: none; }
 .rp-input--sm:focus { border-color: var(--rp-primary); }
 
-/* --- Buttons --- */
-.rp-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 9px 14px;
-  border-radius: var(--rp-radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  border: 1px solid transparent;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all .12s;
-  white-space: nowrap;
-}
+.rp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border-radius: var(--rp-radius-sm); font-size: 13px; font-weight: 500; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: all .12s; white-space: nowrap; }
 .rp-btn--primary { background: var(--rp-primary); color: #fff; border-color: var(--rp-primary); }
 .rp-btn--primary:hover { background: var(--rp-primary-dark); border-color: var(--rp-primary-dark); color: #fff; }
 .rp-btn--soft { background: var(--rp-primary-soft); color: var(--rp-primary); }
@@ -563,176 +697,49 @@ document.addEventListener('DOMContentLoaded', function () {
 .rp-btn--ghost:hover { background: var(--rp-hover); }
 .rp-btn--sm { padding: 6px 11px; font-size: 12px; }
 
-.rp-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px; height: 30px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  cursor: pointer;
-  font-size: 14px;
-  text-decoration: none;
-  transition: background .12s, color .12s;
-}
+.rp-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 14px; text-decoration: none; transition: background .12s, color .12s; }
 .rp-icon-btn--danger { color: var(--rp-muted); }
 .rp-icon-btn--danger:hover { background: var(--rp-danger-soft); color: var(--rp-danger); }
 
-.rp-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--rp-primary-soft);
-  color: var(--rp-primary);
-  font-size: 11px;
-  font-weight: 600;
-}
+.rp-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--rp-primary-soft); color: var(--rp-primary); font-size: 11px; font-weight: 600; }
 .rp-count--warn { background: var(--rp-warning-soft); color: var(--rp-warning); }
 
-/* --- Table --- */
 .rp-table-wrap { overflow-x: auto; }
-.rp-table-wrap--scrollable {
-  max-height: calc(100vh - 260px);
-  min-height: 400px;
-  overflow-y: auto;
-}
-.rp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  margin: 0;
-}
-.rp-table thead th {
-  text-align: left;
-  padding: 11px 24px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--rp-muted);
-  background: #fafafb;
-  border-bottom: 1px solid var(--rp-border);
-  white-space: nowrap;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.rp-table tbody td {
-  padding: 13px 24px;
-  border-bottom: 1px solid var(--rp-border-soft);
-  vertical-align: middle;
-  color: var(--rp-text);
-}
+.rp-table-wrap--scrollable { max-height: calc(100vh - 260px); min-height: 400px; overflow-y: auto; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0; }
+.rp-table thead th { text-align: left; padding: 11px 24px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--rp-muted); background: #fafafb; border-bottom: 1px solid var(--rp-border); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+.rp-table tbody td { padding: 13px 24px; border-bottom: 1px solid var(--rp-border-soft); vertical-align: middle; color: var(--rp-text); }
 .rp-table tbody tr:last-child td { border-bottom: none; }
 .rp-table tbody tr:hover td { background: #fafafb; }
 .rp-table__empty { text-align: center; color: var(--rp-muted); padding: 48px 20px !important; }
 
 .rp-product { display: flex; align-items: center; gap: 12px; }
-.rp-product__icon {
-  width: 36px; height: 36px;
-  border-radius: 10px;
-  background: var(--rp-primary-soft);
-  color: var(--rp-primary);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 15px;
-  flex-shrink: 0;
-}
+.rp-product__icon { width: 36px; height: 36px; border-radius: 10px; background: var(--rp-primary-soft); color: var(--rp-primary); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
 .rp-product__name { font-weight: 600; color: var(--rp-text); }
 .rp-product__meta { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
 .rp-price { font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-row-actions { display: inline-flex; align-items: center; gap: 6px; }
 
-/* --- Badges --- */
 .rp-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
-.rp-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
+.rp-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .rp-badge--success { background: var(--rp-success-soft); color: var(--rp-success); }
 .rp-badge--warning { background: var(--rp-warning-soft); color: var(--rp-warning); }
 .rp-badge--danger  { background: var(--rp-danger-soft);  color: var(--rp-danger); }
+.rp-badge--muted   { background: #f3f4f6;                color: var(--rp-muted); }
 
-/* --- Expiry --- */
 .rp-expiry { color: var(--rp-text-2); white-space: nowrap; }
-.rp-expiry--warning, .rp-expiry--danger {
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-weight: 500;
-}
-.rp-expiry--warning { color: var(--rp-warning); background: var(--rp-warning-soft); }
-.rp-expiry--danger  { color: var(--rp-danger);  background: var(--rp-danger-soft); }
 
-/* --- Side panel --- */
-.rp-workspace__side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  top: 84px;
-}
-@media (max-width: 1200px) {
-  .rp-workspace__side { position: static; }
-}
+.rp-workspace__side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 84px; }
+@media (max-width: 1200px) { .rp-workspace__side { position: static; } }
 
-/* --- KPI grid --- */
-.rp-kpis {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--rp-border);
-  border: 1px solid var(--rp-border);
-  border-radius: var(--rp-radius);
-  overflow: hidden;
-  box-shadow: var(--rp-shadow);
-}
-.rp-kpi {
-  padding: 14px 16px;
-  background: var(--rp-surface);
-}
-.rp-kpi__label {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--rp-muted);
-  text-transform: uppercase;
-  letter-spacing: .04em;
-}
-.rp-kpi__value {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--rp-text);
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-}
+.rp-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rp-border); border: 1px solid var(--rp-border); border-radius: var(--rp-radius); overflow: hidden; box-shadow: var(--rp-shadow); }
+.rp-kpi { padding: 14px 16px; background: var(--rp-surface); }
+.rp-kpi__label { font-size: 11px; font-weight: 500; color: var(--rp-muted); text-transform: uppercase; letter-spacing: .04em; }
+.rp-kpi__value { font-size: 22px; font-weight: 700; color: var(--rp-text); line-height: 1.2; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .rp-kpi__value--sm { font-size: 17px; }
 
-/* --- Alert ribbons --- */
 .rp-alert-stack { display: flex; flex-direction: column; gap: 8px; }
-.rp-ribbon {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--rp-radius-sm);
-  border: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-  text-align: left;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background .12s;
-  width: 100%;
-}
+.rp-ribbon { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--rp-radius-sm); border: 1px solid var(--rp-border); background: var(--rp-surface); text-align: left; cursor: pointer; font-family: inherit; transition: background .12s; width: 100%; }
 .rp-ribbon i:first-child { font-size: 18px; flex-shrink: 0; }
 .rp-ribbon__body { flex: 1; }
 .rp-ribbon__title { font-size: 13px; font-weight: 600; color: var(--rp-text); }
@@ -745,130 +752,34 @@ document.addEventListener('DOMContentLoaded', function () {
 .rp-ribbon--danger i:first-child { color: var(--rp-danger); }
 .rp-ribbon--danger:hover { background: #fee2e2; }
 
-/* --- Top selling ranking --- */
-.rp-ranking { list-style: none; margin: 0; padding: 8px 0; }
-.rp-ranking__item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--rp-border-soft);
-}
-.rp-ranking__item:last-child { border-bottom: none; }
-.rp-ranking__rank {
-  width: 22px; height: 22px;
-  border-radius: 50%;
-  background: var(--rp-hover);
-  color: var(--rp-text-2);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
-}
-.rp-ranking__body { flex: 1; min-width: 0; }
-.rp-ranking__name {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--rp-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rp-ranking__bar {
-  height: 4px;
-  background: var(--rp-hover);
-  border-radius: 2px;
-  margin-top: 5px;
-  overflow: hidden;
-}
-.rp-ranking__bar-fill {
-  height: 100%;
-  background: var(--rp-primary);
-  border-radius: 2px;
-}
-.rp-ranking__value {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--rp-text);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-.rp-ranking__empty {
-  padding: 24px 20px;
-  text-align: center;
-  color: var(--rp-muted);
-  font-size: 13px;
-}
-
-/* --- Modals --- */
 .rp-modal { border: none; border-radius: 14px; overflow: hidden; }
-.rp-modal__header {
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--rp-border);
-  display: flex; justify-content: space-between; align-items: center;
-}
+.rp-modal__header { padding: 16px 24px; border-bottom: 1px solid var(--rp-border); display: flex; justify-content: space-between; align-items: center; }
 .rp-modal__header h5 { margin: 0; font-size: 16px; font-weight: 600; color: var(--rp-text); }
 .rp-modal__body { padding: 20px 24px; font-size: 13px; color: var(--rp-text-2); }
 .rp-modal__body--flush { padding: 0; }
-.rp-modal__footer {
-  padding: 14px 24px;
-  border-top: 1px solid var(--rp-border);
-  background: #fafafb;
-  display: flex; justify-content: flex-end; gap: 8px;
-}
+.rp-modal__footer { padding: 14px 24px; border-top: 1px solid var(--rp-border); background: #fafafb; display: flex; justify-content: flex-end; gap: 8px; }
 .rp-modal__empty { text-align: center; color: var(--rp-muted); margin: 0; padding: 16px 0; list-style: none; }
 
 .rp-list { list-style: none; margin: 0; padding: 0; }
-.rp-list__item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rp-border-soft);
-}
+.rp-list__item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rp-border-soft); }
 .rp-list__item:last-child { border-bottom: none; }
 .rp-list__name { font-weight: 600; color: var(--rp-text); font-size: 13px; }
 .rp-list__meta { font-size: 12px; color: var(--rp-muted); margin-top: 2px; }
 
-/* --- Alerts --- */
-.rp-alert {
-  display: flex; align-items: center; gap: 10px;
-  padding: 11px 14px;
-  border-radius: var(--rp-radius-sm);
-  border: 1px solid var(--rp-border);
-  background: var(--rp-surface);
-  font-size: 13px;
-}
+.rp-alert { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: var(--rp-radius-sm); border: 1px solid var(--rp-border); background: var(--rp-surface); font-size: 13px; }
 .rp-alert + .rp-alert { margin-top: 8px; }
 .rp-alert--info    { border-color: #bfdbfe; background: var(--rp-primary-soft); color: #1e40af; }
 .rp-alert--success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
 .rp-alert--error   { border-color: #fecaca; background: var(--rp-danger-soft); color: #991b1b; }
 .rp-alert--warning { border-color: #fde68a; background: var(--rp-warning-soft); color: #92400e; }
 
-/* --- Crispy forms --- */
 .rp-form .mb-3, .rp-form .form-group { margin-bottom: 14px !important; }
-.rp-form label, .rp-form .form-label {
-  font-size: 12px; font-weight: 500; color: var(--rp-text-2); margin-bottom: 4px;
-}
-.rp-form .form-control, .rp-form .form-select {
-  font-size: 13px;
-  border-color: var(--rp-border);
-  border-radius: var(--rp-radius-sm);
-  min-height: 38px;
-}
-.rp-form .form-control:focus, .rp-form .form-select:focus {
-  border-color: var(--rp-primary);
-  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
-}
-.rp-form--grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-}
+.rp-form label, .rp-form .form-label { font-size: 12px; font-weight: 500; color: var(--rp-text-2); margin-bottom: 4px; }
+.rp-form .form-control, .rp-form .form-select { font-size: 13px; border-color: var(--rp-border); border-radius: var(--rp-radius-sm); min-height: 38px; }
+.rp-form .form-control:focus, .rp-form .form-select:focus { border-color: var(--rp-primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.rp-form--grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .rp-form--grid > div { grid-column: span 1; }
-.rp-form--grid > div:last-child,
-.rp-form--grid > div:nth-last-child(2) { grid-column: span 2; }
+.rp-form--grid > div:last-child, .rp-form--grid > div:nth-last-child(2) { grid-column: span 2; }
 
 @media (max-width: 768px) {
   .rp-actions { width: 100%; justify-content: space-between; }

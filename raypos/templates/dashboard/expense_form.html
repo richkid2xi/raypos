@@ -1,0 +1,189 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}{% if is_edit %}Edit{% else %}Record{% endif %} Expense | Pharmacy{% endblock %}
+{% load crispy_forms_tags %}
+{% block content %}
+
+<main id="main" class="main">
+
+  <div class="pagetitle">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h1>{% if is_edit %}Edit expense{% else %}Record an expense{% endif %}</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'financial-report' %}">Reports</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'expenses-list' %}">Expenses</a></li>
+            <li class="breadcrumb-item active">{% if is_edit %}Edit{% else %}New{% endif %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="rp-form-page">
+
+      <form method="POST" class="rp-card rp-form-card" novalidate>
+        {% csrf_token %}
+
+        <div class="rp-form-card__head">
+          <div class="rp-form-card__icon"><i class="bi bi-receipt-cutoff"></i></div>
+          <div>
+            <h2 class="rp-form-card__title">
+              {% if is_edit %}Edit expense{% else %}New expense{% endif %}
+            </h2>
+            <p class="rp-form-card__sub">
+              Enter what the cost was, when it happened, and a short note. Expenses count toward the period of the date you enter — so last month's rent can be entered today and it will appear in last month's report.
+            </p>
+          </div>
+        </div>
+
+        <div class="rp-form-card__body">
+
+          <div class="rp-field-row">
+            <div class="rp-field">
+              <label for="{{ form.category.id_for_label }}" class="rp-label">
+                <i class="bi bi-tag"></i> Category
+              </label>
+              {{ form.category }}
+              {% if form.category.errors %}<div class="rp-error">{{ form.category.errors }}</div>{% endif %}
+            </div>
+            <div class="rp-field">
+              <label for="{{ form.amount.id_for_label }}" class="rp-label">
+                <i class="bi bi-cash-coin"></i> Amount
+              </label>
+              <div class="rp-input-group">
+                <span class="rp-input-prefix">¢</span>
+                {{ form.amount }}
+              </div>
+              {% if form.amount.errors %}<div class="rp-error">{{ form.amount.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="rp-field">
+            <label for="{{ form.spent_on.id_for_label }}" class="rp-label">
+              <i class="bi bi-calendar"></i> Date incurred
+            </label>
+            {{ form.spent_on }}
+            {% if form.spent_on.errors %}<div class="rp-error">{{ form.spent_on.errors }}</div>{% endif %}
+          </div>
+
+          <div class="rp-field">
+            <label for="{{ form.description.id_for_label }}" class="rp-label">
+              <i class="bi bi-chat-left-text"></i> Description <span class="rp-optional">(optional)</span>
+            </label>
+            {{ form.description }}
+            <div class="rp-help">e.g. "March electricity bill", "Staff salaries W1-4"</div>
+            {% if form.description.errors %}<div class="rp-error">{{ form.description.errors }}</div>{% endif %}
+          </div>
+
+        </div>
+
+        <div class="rp-form-card__foot">
+          <a href="{% url 'expenses-list' %}" class="rp-btn rp-btn--ghost">Cancel</a>
+          <button type="submit" class="rp-btn rp-btn--primary">
+            <i class="bi bi-check2"></i>
+            {% if is_edit %}Save changes{% else %}Record expense{% endif %}
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </section>
+
+</main>
+
+<style>
+.rp-form-page {
+  max-width: 680px;
+  margin: 0 auto;
+}
+.rp-card {
+  background: #fff; border: 1px solid #e5e7eb;
+  border-radius: 14px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.06);
+  overflow: hidden;
+}
+.rp-form-card__head {
+  display: flex; gap: 14px; padding: 22px 24px 18px;
+  border-bottom: 1px solid #eef0f3;
+}
+.rp-form-card__icon {
+  width: 44px; height: 44px; border-radius: 11px;
+  background: #eff6ff; color: #2563eb;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.rp-form-card__title {
+  font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 4px;
+}
+.rp-form-card__sub {
+  font-size: 12.5px; color: #64748b; margin: 0; line-height: 1.5;
+}
+.rp-form-card__body {
+  padding: 22px 24px 10px; display: flex; flex-direction: column; gap: 16px;
+}
+.rp-form-card__foot {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 14px 24px 20px; border-top: 1px solid #eef0f3; background: #fbfcfd;
+}
+.rp-field { display: flex; flex-direction: column; gap: 6px; }
+.rp-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 600px) { .rp-field-row { grid-template-columns: 1fr; } }
+.rp-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: #334155;
+}
+.rp-label i { color: #64748b; font-size: 13px; }
+.rp-optional { color: #94a3b8; font-weight: 400; font-size: 11px; }
+.rp-help { font-size: 11.5px; color: #64748b; }
+.rp-error { font-size: 11.5px; color: #b91c1c; }
+
+.rp-form-card .form-control,
+.rp-form-card .form-select {
+  height: 42px; font-size: 13px;
+  border: 1px solid #e5e7eb; border-radius: 9px;
+  background: #f7f9fc; color: #0f172a;
+  padding: 0 12px; width: 100%;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-form-card .form-control:focus,
+.rp-form-card .form-select:focus {
+  background: #fff; border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  outline: none;
+}
+.rp-input-group {
+  display: flex; align-items: stretch;
+  border: 1px solid #e5e7eb; border-radius: 9px;
+  background: #f7f9fc; overflow: hidden;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.rp-input-group:focus-within {
+  background: #fff; border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+.rp-input-prefix {
+  display: flex; align-items: center; padding: 0 12px;
+  background: #eef0f3; color: #64748b; font-size: 13px;
+  border-right: 1px solid #e5e7eb;
+}
+.rp-input-group .form-control {
+  border: none !important; box-shadow: none !important;
+  background: transparent !important; border-radius: 0 !important;
+}
+
+.rp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; border-radius: 9px;
+  font-size: 13px; font-weight: 500;
+  border: 1px solid transparent; text-decoration: none;
+  cursor: pointer; transition: all .12s; white-space: nowrap;
+  height: 36px;
+}
+.rp-btn--primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+.rp-btn--primary:hover { background: #1d4ed8; color: #fff; }
+.rp-btn--ghost { background: #fff; border-color: #e5e7eb; color: #0f172a; }
+.rp-btn--ghost:hover { background: #f7f9fc; }
+</style>
+
+{% endblock %}

@@ -1,0 +1,684 @@
+{% extends 'partials/nicebase.html' %}
+{% block title %}Trends | Reports{% endblock %}
+{% load humanize %}
+{% load static %}
+{% block content %}
+
+<main id="main" class="main rp-report">
+
+  <!-- ============ HEADER ============ -->
+  <div class="pagetitle">
+    <div class="rp-report__head">
+      <div>
+        <h1>Reports</h1>
+        <nav>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'pos' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'financial-report' %}">Reports</a></li>
+            <li class="breadcrumb-item active">Trends</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TABS ============ -->
+  <div class="rp-tabbar">
+    <a href="{% url 'financial-report' %}" class="rp-tabbar__item">
+      <i class="bi bi-speedometer2"></i> Overview
+    </a>
+    <a href="{% url 'financial-trends' %}" class="rp-tabbar__item is-active">
+      <i class="bi bi-graph-up"></i> Trends
+    </a>
+  </div>
+
+  <section class="section">
+
+    <!-- ============ FILTER BAR ============ -->
+    <form method="get" class="rp-range rp-range--full">
+      <div class="rp-range__fields">
+        <label class="rp-range__label">Period</label>
+        <div class="rp-range__chips">
+          <a href="?months=6{% if compare_year %}&compare=1{% endif %}"
+             class="rp-range__chip {% if months == 6 %}is-active{% endif %}">6 months</a>
+          <a href="?months=12{% if compare_year %}&compare=1{% endif %}"
+             class="rp-range__chip {% if months == 12 %}is-active{% endif %}">12 months</a>
+          <a href="?months=24{% if compare_year %}&compare=1{% endif %}"
+             class="rp-range__chip {% if months == 24 %}is-active{% endif %}">24 months</a>
+        </div>
+      </div>
+
+      <label class="rp-toggle">
+        <input type="checkbox" name="compare" value="1" {% if compare_year %}checked{% endif %}
+               onchange="this.form.submit()">
+        <span class="rp-toggle__track"><span class="rp-toggle__thumb"></span></span>
+        <span class="rp-toggle__label">Compare to last year</span>
+      </label>
+
+      <input type="hidden" name="months" value="{{ months }}">
+      <button type="submit" class="rp-range__go" title="Apply">
+        <i class="bi bi-arrow-right"></i>
+      </button>
+      <a href="{% url 'financial-trends' %}" class="rp-range__reset" title="Reset">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </a>
+      <a href="{% url 'financial-trends-export' %}?months={{ months }}{% if compare_year %}&compare=1{% endif %}"
+         class="rp-btn rp-btn--ghost rp-btn--sm" title="Export CSV">
+        <i class="bi bi-download"></i> Export CSV
+      </a>
+    </form>
+
+    <!-- ============ CHART ============ -->
+    <div class="rp-panel" style="margin-bottom: 20px;">
+      <div class="rp-panel__head">
+        <div>
+          <h2 class="rp-panel__title">12-month shape</h2>
+          <p class="rp-panel__insight">
+            Revenue, net profit, and expenses — {{ months }} months
+            {% if compare_year %} · last-year revenue ghost bar{% endif %}
+          </p>
+        </div>
+        <div class="rp-panel__legend">
+          <span class="rp-legend"><span class="rp-legend__dot" style="background:#2563eb"></span>Revenue</span>
+          <span class="rp-legend"><span class="rp-legend__dot" style="background:#047857"></span>Net profit</span>
+          <span class="rp-legend"><span class="rp-legend__dot" style="background:#b45309"></span>Expenses</span>
+          {% if compare_year %}
+          <span class="rp-legend"><span class="rp-legend__dot" style="background:#cbd5e1"></span>Last year</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="rp-panel__chart">
+        <div id="trendChart" class="rp-chart rp-chart--tall"></div>
+      </div>
+    </div>
+
+    <!-- ============ TABLE ============ -->
+    <div class="rp-card rp-trends-card">
+      <div class="rp-card__head">
+        <div>
+          <h2 class="rp-card__title">Month by month</h2>
+          <p class="rp-card__sub">
+            {{ months }} months of sales, costs and profit. Click a column header to sort.
+          </p>
+        </div>
+      </div>
+
+      {% if rows %}
+      <div class="rp-table-wrap">
+        <table class="rp-trends" id="trendsTable">
+          <thead>
+            <tr>
+              <th class="rp-trends__month">Month</th>
+              <th class="rp-trends__num sortable" data-sort="revenue">Revenue</th>
+              <th class="rp-trends__num sortable" data-sort="orders">Orders</th>
+              <th class="rp-trends__num sortable" data-sort="aov">Avg sale</th>
+              <th class="rp-trends__num sortable" data-sort="gross_profit">Gross profit</th>
+              <th class="rp-trends__num sortable" data-sort="expenses_total">Expenses</th>
+              <th class="rp-trends__num sortable" data-sort="net_profit">Net profit</th>
+              <th class="rp-trends__num">Margin</th>
+              <th class="rp-trends__num">MoM</th>
+              {% if compare_year %}
+              <th class="rp-trends__num">Last year</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr data-revenue="{{ row.revenue }}" data-orders="{{ row.orders }}" data-aov="{{ row.aov }}"
+                data-gross_profit="{{ row.gross_profit }}" data-expenses_total="{{ row.expenses_total }}"
+                data-net_profit="{{ row.net_profit }}">
+              <td class="rp-trends__month">
+                <span class="rp-trends__month-label">{{ row.label }}</span>
+                {% if row.is_current %}<span class="rp-tag">to date</span>{% endif %}
+              </td>
+              <td class="rp-trends__num">
+                <div class="rp-trends__spark">
+                  <svg viewBox="0 0 60 18" preserveAspectRatio="none" class="rp-spark">
+                    <polyline points="{{ row.revenue|floatformat:0 }}"
+                              fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  </svg>
+                </div>
+                <span class="rp-trends__val">¢{{ row.revenue|floatformat:0|intcomma }}</span>
+              </td>
+              <td class="rp-trends__num">{{ row.orders|intcomma }}</td>
+              <td class="rp-trends__num">¢{{ row.aov|floatformat:2 }}</td>
+              <td class="rp-trends__num">¢{{ row.gross_profit|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num rp-trends__neg">¢{{ row.expenses_total|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num rp-trends__strong {% if row.net_profit < 0 %}rp-trends__neg{% endif %}">
+                ¢{{ row.net_profit|floatformat:0|intcomma }}
+                {% if row.is_current and row.projected_net_profit is not None %}
+                  <div class="rp-trends__proj">est. ¢{{ row.projected_net_profit|floatformat:0|intcomma }}</div>
+                {% endif %}
+              </td>
+              <td class="rp-trends__num">
+                {% if row.net_margin_pct >= 0 %}
+                  <span class="rp-margin rp-margin--ok">{{ row.net_margin_pct|floatformat:1 }}%</span>
+                {% else %}
+                  <span class="rp-margin rp-margin--bad">{{ row.net_margin_pct|floatformat:1 }}%</span>
+                {% endif %}
+              </td>
+              <td class="rp-trends__num">
+                {% if row.mom_revenue_pct is not None %}
+                  <span class="rp-mom {% if row.mom_revenue_pct >= 0 %}rp-mom--up{% else %}rp-mom--down{% endif %}">
+                    {% if row.mom_revenue_pct >= 0 %}+{% endif %}{{ row.mom_revenue_pct|floatformat:1 }}%
+                  </span>
+                {% else %}
+                  <span class="rp-muted">—</span>
+                {% endif %}
+              </td>
+              {% if compare_year %}
+              <td class="rp-trends__num">
+                {% if row.last_year_revenue is not None %}
+                  <div class="rp-trends__ly">¢{{ row.last_year_revenue|floatformat:0|intcomma }}</div>
+                  {% if row.last_year_revenue > 0 %}
+                    {% widthratio row.revenue row.last_year_revenue 100 as ratio %}
+                    <div class="rp-trends__ly-pct {% if ratio >= 100 %}rp-mom--up{% else %}rp-mom--down{% endif %}">
+                      {{ ratio }}% of LY
+                    </div>
+                  {% endif %}
+                {% else %}
+                  <span class="rp-muted">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="rp-trends__total">
+              <td>Total ({{ months }} mo)</td>
+              <td class="rp-trends__num">¢{{ totals.revenue|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num">{{ totals.orders|intcomma }}</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">¢{{ totals.gross_profit|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num rp-trends__neg">¢{{ totals.expenses_total|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num rp-trends__strong {% if totals.net_profit < 0 %}rp-trends__neg{% endif %}">
+                ¢{{ totals.net_profit|floatformat:0|intcomma }}
+              </td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">—</td>
+              {% if compare_year %}
+              <td class="rp-trends__num">
+                {% if totals.last_year_revenue %}
+                  ¢{{ totals.last_year_revenue|floatformat:0|intcomma }}
+                {% else %}—{% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            <tr class="rp-trends__avg">
+              <td>Average / month</td>
+              <td class="rp-trends__num">¢{{ totals.avg_revenue|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">¢{{ totals.avg_net_profit|floatformat:0|intcomma }}</td>
+              <td class="rp-trends__num">—</td>
+              <td class="rp-trends__num">—</td>
+              {% if compare_year %}<td class="rp-trends__num">—</td>{% endif %}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {% else %}
+      <div class="rp-empty-hero" style="padding: 48px 24px;">
+        <div class="rp-empty-hero__icon"><i class="bi bi-graph-up"></i></div>
+        <h2>Not enough history yet</h2>
+        <p>Once you have a few months of sales, you'll see a month-by-month breakdown here.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ============ INSIGHTS ============ -->
+    {% if rows %}
+    <div class="rp-trends-insights">
+      <div class="rp-trends-insight">
+        <div class="rp-trends-insight__icon rp-hi--blue"><i class="bi bi-trophy"></i></div>
+        <div>
+          <div class="rp-trends-insight__label">Best month</div>
+          <div class="rp-trends-insight__value">{{ best_month_label }}</div>
+          <div class="rp-trends-insight__sub">¢{{ best_month_revenue|floatformat:0|intcomma }} revenue</div>
+        </div>
+      </div>
+      <div class="rp-trends-insight">
+        <div class="rp-trends-insight__icon rp-hi--amber"><i class="bi bi-graph-down-arrow"></i></div>
+        <div>
+          <div class="rp-trends-insight__label">Worst month</div>
+          <div class="rp-trends-insight__value">{{ worst_month_label }}</div>
+          <div class="rp-trends-insight__sub">¢{{ worst_month_revenue|floatformat:0|intcomma }} revenue</div>
+        </div>
+      </div>
+      <div class="rp-trends-insight">
+        <div class="rp-trends-insight__icon rp-hi--green"><i class="bi bi-arrow-up-circle"></i></div>
+        <div>
+          <div class="rp-trends-insight__label">Growth trend</div>
+          <div class="rp-trends-insight__value">
+            {% if trend_growth_pct is not None %}
+              {% if trend_growth_pct >= 0 %}+{% endif %}{{ trend_growth_pct|floatformat:1 }}%
+            {% else %}—{% endif %}
+          </div>
+          <div class="rp-trends-insight__sub">latest month vs first</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </section>
+</main>
+
+<script src="{% static 'apexchart.js' %}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const chartFont = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const primary = "#2563eb";
+  const success = "#047857";
+  const warning = "#b45309";
+  const textMuted = "#64748b";
+  const gridColor = "#e5e7eb";
+
+  const data = {{ chart_data|safe }};
+
+  function compactNum(val) {
+    val = Number(val) || 0;
+    if (val >= 1e6) return (val / 1e6).toFixed(1) + "M";
+    if (val >= 1e3) return (val / 1e3).toFixed(1) + "k";
+    return val.toFixed(0);
+  }
+
+  function hasAny(arr) {
+    return Array.isArray(arr) && arr.some(v => Number(v) !== 0);
+  }
+
+  const el = document.querySelector("#trendChart");
+  if (el) {
+    if (!data.labels || !data.labels.length || !hasAny(data.revenue)) {
+      el.innerHTML = '<div class="rp-chart-empty"><i class="bi bi-bar-chart"></i><p>No trend data yet.</p></div>';
+    } else {
+      const series = [
+        { name: 'Revenue', type: 'column', data: data.revenue },
+        { name: 'Net profit', type: 'line', data: data.net_profit },
+        { name: 'Expenses', type: 'column', data: data.expenses },
+      ];
+      const colors = [primary, success, warning];
+
+      if (data.last_year_revenue) {
+        series.push({
+          name: 'Last year',
+          type: 'column',
+          data: data.last_year_revenue,
+        });
+        colors.push('#cbd5e1');
+      }
+
+      new ApexCharts(el, {
+        chart: {
+          fontFamily: chartFont, foreColor: textMuted,
+          type: 'line', height: 360, stacked: false,
+          toolbar: { show: false }, zoom: { enabled: false },
+          animations: { enabled: true, speed: 400 },
+          redrawOnParentResize: true,
+        },
+        series,
+        colors,
+        stroke: { curve: 'smooth', width: [0, 2.5, 0, 0] },
+        plotOptions: {
+          bar: { columnWidth: '55%', borderRadius: 3 },
+        },
+        dataLabels: { enabled: false },
+        markers: { size: 0, hover: { size: 5 } },
+        xaxis: {
+          categories: data.labels,
+          axisBorder: { show: false }, axisTicks: { show: false },
+          labels: { style: { colors: textMuted, fontSize: '11px' } },
+        },
+        yaxis: {
+          labels: {
+            formatter: compactNum,
+            style: { colors: textMuted, fontSize: '11px' },
+          },
+        },
+        grid: {
+          borderColor: gridColor, strokeDashArray: 4,
+          padding: { top: 0, right: 8, bottom: 0, left: 8 },
+        },
+        tooltip: {
+          theme: 'light',
+          style: { fontSize: '12px', fontFamily: chartFont },
+          y: { formatter: (v) => '¢' + Number(v || 0).toLocaleString() },
+        },
+        legend: { show: false },
+      }).render();
+    }
+  }
+
+  // --- Sortable table ---
+  const table = document.getElementById('trendsTable');
+  if (table) {
+    const thead = table.querySelector('thead');
+    let sortKey = null;
+    let sortDir = -1;
+
+    thead.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) {
+          sortDir = -sortDir;
+        } else {
+          sortKey = key;
+          sortDir = -1;
+        }
+        // Toggle indicator
+        thead.querySelectorAll('th.sortable').forEach(x => x.classList.remove('sort-asc', 'sort-desc'));
+        th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
+
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        rows.sort((a, b) => {
+          const av = parseFloat(a.dataset[key] || 0);
+          const bv = parseFloat(b.dataset[key] || 0);
+          return (av - bv) * sortDir;
+        });
+        rows.forEach(r => tbody.appendChild(r));
+      });
+    });
+  }
+
+});
+</script>
+
+<style>
+/* Same report token block */
+.rp-report {
+  --rp-surface: #ffffff;
+  --rp-bg: #f7f9fc;
+  --rp-border: #e5e7eb;
+  --rp-border-soft: #eef0f3;
+  --rp-text: #0f172a;
+  --rp-text-2: #334155;
+  --rp-muted: #64748b;
+  --rp-primary: #2563eb;
+  --rp-primary-dark: #1d4ed8;
+  --rp-primary-soft: #eff6ff;
+  --rp-success: #047857;
+  --rp-success-soft: #ecfdf5;
+  --rp-warning: #b45309;
+  --rp-warning-soft: #fffbeb;
+  --rp-danger: #b91c1c;
+  --rp-danger-soft: #fef2f2;
+  --rp-radius: 14px;
+  --rp-radius-sm: 9px;
+  --rp-shadow: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.06);
+}
+
+.rp-report__head {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 20px; flex-wrap: wrap;
+}
+
+/* Tabs */
+.rp-tabbar {
+  display: flex; gap: 4px;
+  border-bottom: 1px solid var(--rp-border);
+  margin-bottom: 18px;
+}
+.rp-tabbar__item {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 16px;
+  font-size: 13px; font-weight: 500;
+  color: var(--rp-muted); text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color .12s, border-color .12s;
+}
+.rp-tabbar__item:hover { color: var(--rp-text); }
+.rp-tabbar__item.is-active {
+  color: var(--rp-primary);
+  border-bottom-color: var(--rp-primary);
+  font-weight: 600;
+}
+.rp-tabbar__item i { font-size: 14px; }
+
+/* Filter bar */
+.rp-range {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--rp-surface); padding: 10px 14px;
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow);
+  margin-bottom: 20px;
+}
+.rp-range__fields { display: flex; align-items: center; gap: 10px; }
+.rp-range__label {
+  font-size: 11px; font-weight: 600; color: var(--rp-muted);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.rp-range__chips {
+  display: flex; gap: 2px; background: var(--rp-bg);
+  padding: 3px; border-radius: 8px;
+}
+.rp-range__chip {
+  height: 28px; padding: 0 12px; display: inline-flex; align-items: center;
+  border-radius: 6px; font-size: 12px; color: var(--rp-muted);
+  text-decoration: none; font-weight: 500; white-space: nowrap;
+  transition: background .12s, color .12s;
+}
+.rp-range__chip:hover { background: #e2e8f0; color: var(--rp-text-2); }
+.rp-range__chip.is-active {
+  background: #fff; color: var(--rp-primary);
+  box-shadow: 0 1px 2px rgba(15,23,42,.06);
+}
+.rp-range__go, .rp-range__reset {
+  height: 34px; width: 34px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; border: none; cursor: pointer; font-size: 15px;
+  background: var(--rp-primary); color: #fff; text-decoration: none;
+  transition: background .12s;
+}
+.rp-range__go:hover { background: var(--rp-primary-dark); }
+.rp-range__reset { background: transparent; color: var(--rp-muted); }
+.rp-range__reset:hover { background: var(--rp-bg); color: var(--rp-text); }
+
+.rp-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  cursor: pointer; user-select: none;
+}
+.rp-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.rp-toggle__track {
+  width: 34px; height: 20px;
+  background: #cbd5e1; border-radius: 12px;
+  position: relative; transition: background .15s;
+}
+.rp-toggle__thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform .15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15);
+}
+.rp-toggle input:checked + .rp-toggle__track { background: var(--rp-primary); }
+.rp-toggle input:checked + .rp-toggle__track .rp-toggle__thumb { transform: translateX(14px); }
+.rp-toggle__label { font-size: 13px; color: var(--rp-text); font-weight: 500; }
+
+/* Chart panel */
+.rp-panel {
+  background: var(--rp-surface); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius); box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-panel__head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; padding: 18px 20px 4px;
+}
+.rp-panel__title { font-size: 15px; font-weight: 600; color: var(--rp-text); margin: 0 0 2px; }
+.rp-panel__insight { font-size: 12px; color: var(--rp-muted); margin: 0; }
+.rp-panel__legend { display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
+.rp-legend { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--rp-muted); }
+.rp-legend__dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rp-panel__chart { padding: 8px 12px 14px; }
+.rp-chart { width: 100%; height: 280px; }
+.rp-chart--tall { height: 360px; }
+.rp-chart-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 360px; color: var(--rp-muted); font-size: 13px;
+}
+.rp-chart-empty i { font-size: 32px; opacity: .4; margin-bottom: 10px; }
+.rp-chart-empty p { margin: 0; }
+
+/* Trends table */
+.rp-card {
+  background: var(--rp-surface); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius); box-shadow: var(--rp-shadow);
+  overflow: hidden;
+}
+.rp-card__head {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--rp-border);
+}
+.rp-card__title { font-size: 15px; font-weight: 600; margin: 0; color: var(--rp-text); }
+.rp-card__sub { font-size: 12px; color: var(--rp-muted); margin: 2px 0 0; }
+.rp-table-wrap { overflow-x: auto; }
+
+.rp-trends {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.rp-trends thead th {
+  text-align: left; padding: 11px 14px;
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .04em;
+  color: var(--rp-muted); background: #fafafb;
+  border-bottom: 1px solid var(--rp-border);
+  white-space: nowrap;
+  position: sticky; top: 0; z-index: 1;
+}
+.rp-trends thead th.rp-trends__num { text-align: right; }
+.rp-trends thead th.sortable { cursor: pointer; user-select: none; }
+.rp-trends thead th.sortable:hover { color: var(--rp-text); }
+.rp-trends thead th.sortable::after {
+  content: "↕"; margin-left: 4px; font-size: 9px; opacity: 0.4;
+}
+.rp-trends thead th.sortable.sort-asc::after { content: "↑"; opacity: 1; }
+.rp-trends thead th.sortable.sort-desc::after { content: "↓"; opacity: 1; }
+
+.rp-trends tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rp-border-soft);
+  color: var(--rp-text); vertical-align: middle;
+}
+.rp-trends tbody tr:last-child td { border-bottom: 1px solid var(--rp-border); }
+.rp-trends tbody tr:hover td { background: #fbfcfd; }
+
+.rp-trends__month { min-width: 100px; }
+.rp-trends__month-label { font-weight: 600; color: var(--rp-text); }
+.rp-trends__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rp-trends__val { font-weight: 500; }
+.rp-trends__strong { font-weight: 700; color: var(--rp-text); }
+.rp-trends__neg { color: var(--rp-danger); }
+.rp-trends__proj {
+  font-size: 10.5px; color: var(--rp-muted);
+  font-weight: 500; font-style: italic; margin-top: 2px;
+}
+.rp-trends__ly {
+  font-weight: 500; color: var(--rp-text-2);
+}
+.rp-trends__ly-pct { font-size: 10.5px; margin-top: 2px; }
+
+.rp-trends tfoot td {
+  padding: 12px 14px;
+  font-weight: 700; color: var(--rp-text);
+  background: #fafafb;
+}
+.rp-trends__total td { border-top: 2px solid var(--rp-border); }
+.rp-trends__avg td { font-weight: 500; color: var(--rp-muted); font-size: 12px; }
+
+.rp-trends__spark {
+  display: inline-block; width: 48px; height: 16px;
+  vertical-align: middle; margin-right: 6px;
+  color: var(--rp-primary);
+  opacity: 0.6;
+}
+.rp-spark { width: 100%; height: 100%; }
+
+.rp-tag {
+  display: inline-block; padding: 2px 6px; border-radius: 4px;
+  background: var(--rp-primary-soft); color: var(--rp-primary);
+  font-size: 10.5px; font-weight: 600;
+  margin-left: 4px; vertical-align: middle;
+}
+.rp-margin {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 11.5px; font-weight: 600;
+}
+.rp-margin--ok { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-margin--bad { background: var(--rp-danger-soft); color: var(--rp-danger); }
+.rp-mom {
+  display: inline-block; font-size: 12px; font-weight: 600;
+}
+.rp-mom--up { color: var(--rp-success); }
+.rp-mom--down { color: var(--rp-danger); }
+.rp-muted { color: var(--rp-muted); }
+
+/* Insights row */
+.rp-trends-insights {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 16px; margin-top: 20px;
+}
+@media (max-width: 992px) { .rp-trends-insights { grid-template-columns: 1fr; } }
+.rp-trends-insight {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--rp-surface); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius); box-shadow: var(--rp-shadow);
+  padding: 16px 18px;
+}
+.rp-trends-insight__icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.rp-hi--blue { background: var(--rp-primary-soft); color: var(--rp-primary); }
+.rp-hi--amber { background: var(--rp-warning-soft); color: var(--rp-warning); }
+.rp-hi--green { background: var(--rp-success-soft); color: var(--rp-success); }
+.rp-trends-insight__label {
+  font-size: 11px; font-weight: 600; color: var(--rp-muted);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.rp-trends-insight__value {
+  font-size: 16px; font-weight: 700; color: var(--rp-text); margin-top: 2px;
+}
+.rp-trends-insight__sub {
+  font-size: 11.5px; color: var(--rp-muted); margin-top: 2px;
+}
+
+/* Empty state */
+.rp-empty-hero {
+  background: var(--rp-surface); border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius); box-shadow: var(--rp-shadow);
+  text-align: center;
+}
+.rp-empty-hero__icon {
+  width: 64px; height: 64px; margin: 0 auto 14px;
+  border-radius: 50%; background: var(--rp-primary-soft); color: var(--rp-primary);
+  display: flex; align-items: center; justify-content: center; font-size: 28px;
+}
+.rp-empty-hero h2 { font-size: 16px; font-weight: 700; color: var(--rp-text); margin: 0 0 6px; }
+.rp-empty-hero p { font-size: 13px; color: var(--rp-muted); margin: 0; line-height: 1.5; max-width: 380px; margin-left: auto; margin-right: auto; }
+
+.rp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 14px; border-radius: var(--rp-radius-sm);
+  font-size: 13px; font-weight: 500;
+  border: 1px solid transparent; text-decoration: none;
+  cursor: pointer; transition: all .12s; white-space: nowrap;
+  height: 36px;
+}
+.rp-btn--ghost { background: var(--rp-surface); border-color: var(--rp-border); color: var(--rp-text); }
+.rp-btn--ghost:hover { background: var(--rp-bg); }
+.rp-btn--sm { padding: 6px 11px; font-size: 12px; height: 32px; }
+
+@media (max-width: 768px) {
+  .rp-range { flex-direction: column; align-items: stretch; }
+  .rp-panel__legend { display: none; }
+  .rp-tabbar__item { padding: 10px 12px; }
+}
+</style>
+
+{% endblock %}
