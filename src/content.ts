@@ -21,8 +21,8 @@ export const brand = {
 export const images = {
   heroWaves: '/images/raypos-hero.jpg',
   ctaWaves: '/images/raypos-cta.jpg',
-  releaseCredits: '/images/release-credits.webp',
-  releaseInsights: '/images/release-insights.webp',
+  releaseWorkspace: '/images/release-workspace.webp',
+  releaseBrand: '/images/release-brand.webp',
 }
 
 export const announcement = { label: 'New: Expiry radar now flags stock 90 days out', href: '/changelog' }
@@ -556,7 +556,7 @@ export const docs = {
 /* Changelog                                                           */
 /* ------------------------------------------------------------------ */
 
-export type ChangeTag = 'POS' | 'Inventory' | 'Ordering' | 'Reports'
+export type ChangeTag = 'POS' | 'Inventory' | 'Reports' | 'Blog' | 'Platform'
 
 export type Release = {
   id: string
@@ -566,14 +566,15 @@ export type Release = {
   tags: ChangeTag[]
   body: string
   image?: keyof typeof images
+  link?: { label: string; href: string }
   items: string[]
 }
 
 export const changelog = {
   title: 'Changelog',
-  lead: 'New features and fixes, shipped every week.',
+  lead: 'Real milestones and updates shipped across RayPos.',
   all: 'All',
-  tags: ['POS', 'Inventory', 'Ordering', 'Reports'] as ChangeTag[],
+  tags: ['POS', 'Inventory', 'Reports', 'Blog', 'Platform'] as ChangeTag[],
   more: 'Show older releases',
   empty: 'Nothing shipped under this tag yet.',
   subscribe: {
@@ -586,69 +587,114 @@ export const changelog = {
   },
   releases: [
     {
-      id: '2026-11-10',
-      date: '2026-11-10',
-      version: 'v2.14',
-      title: 'Expiry radar, now 90 days ahead',
-      tags: ['Inventory'],
-      image: 'releaseCredits',
-      body: 'Expiry radar now looks three months ahead and ranks batches by value at risk. Send a near-expiry list to the front shelf or flag it for supplier return.',
-      items: ['90-day lookahead with value at risk', 'Move-to-front-shelf task list', 'Supplier return draft from any batch'],
+      id: '2026-12-31-blog-seo',
+      date: '2026-12-31',
+      version: 'v0.10',
+      title: 'Blog, comparison guides & launch SEO',
+      tags: ['Blog', 'Platform'],
+      link: { label: 'Read the blog & comparisons', href: '/blog' },
+      body: 'Published the RayPos blog section with pharmacy POS comparison guides, interlinked buyer checklists, custom OG branding, structured data (FAQ, Breadcrumb, BlogPosting) and AI discovery files.',
+      items: [
+        'Side-by-side comparison: RayPos vs pharmacy POS, retail tills & Excel',
+        'Internal cross-linking across all guides, pricing, setup and changelog',
+        'New 1200×630 OG image using the real three-chevron RayPos logo mark',
+        'Added llms-full.txt, FAQPage schema and explicit AI crawler support',
+      ],
     },
     {
-      id: '2026-11-03',
-      date: '2026-11-03',
-      version: 'v2.13',
-      title: 'Profit by product and batch',
-      tags: ['Reports', 'Inventory'],
-      image: 'releaseInsights',
-      body: 'Reports now show gross margin for every product, category and batch, so you can see which fast movers pay the rent and which slow stock ties up your cash.',
-      items: ['Margin column on stock reports', 'Slow-mover list with days on shelf', 'Cost price history on each batch'],
+      id: '2026-12-29',
+      date: '2026-12-29',
+      version: 'v0.9',
+      title: 'Shared sessions connecting landing site and workspaces',
+      tags: ['Platform', 'POS'],
+      body: 'Landing page CTAs now route pharmacy owners straight into the live RayPos workspace or an interactive demo workspace with shared session handling across routes.',
+      items: [
+        'Start for free and sign-in CTAs connected to the workspace',
+        'Dedicated demo workspace route for safe exploration',
+        'Shared session state between marketing pages and app shell',
+      ],
     },
     {
-      id: '2026-10-27',
-      date: '2026-10-27',
-      version: 'v2.12',
-      title: 'Offline sales that sync back',
-      tags: ['POS'],
-      body: 'The counter keeps selling when the internet drops. Sales queue on the till and post to stock the moment the connection returns.',
-      items: ['Offline checkout with local queue', 'Automatic stock correction on sync', 'Clear offline banner on the till screen'],
+      id: '2026-12-28-workspace',
+      date: '2026-12-28',
+      version: 'v0.8',
+      title: 'New RayPos workspace: POS, Cashier & Orders',
+      tags: ['POS', 'Inventory'],
+      image: 'releaseWorkspace',
+      body: 'Replaced the early prototype with a restyled, calm pharmacy workspace bringing together product search, cart checkout, cashier queue and orders management in one interface.',
+      items: [
+        'Fast POS screen with product search, cart and checkout modes',
+        'Dedicated Cashier queue and Orders history views',
+        'Restyled sidebar shell with light and dark theme support',
+      ],
     },
     {
-      id: '2026-10-20',
-      date: '2026-10-20',
-      version: 'v2.11',
-      title: 'Draft purchase orders from par levels',
-      tags: ['Ordering'],
-      body: 'RayPos compares what sold last week with what is on hand and drafts a supplier order before anything runs out. Review, adjust and send.',
-      items: ['Par level and sales velocity in one view', 'Draft order grouped by supplier', 'Email or PDF order in one click'],
+      id: '2026-12-28-rebrand',
+      date: '2026-12-28',
+      version: 'v0.7',
+      title: 'Deep blue brand refresh and refined visuals',
+      tags: ['Platform'],
+      image: 'releaseBrand',
+      body: 'Recolored the entire RayPos experience from green to a calm, high-contrast deep blue palette with matching hero and CTA satin artwork across both dark and light themes.',
+      items: [
+        'Updated design tokens and brand marks for deep blue',
+        'Recolored hero and call-to-action background visuals',
+        'Consistent wordmark styling across navigation and footer',
+      ],
     },
     {
-      id: '2026-10-13',
-      date: '2026-10-13',
-      version: 'v2.10',
-      title: 'Stock transfers between branches',
-      tags: ['Inventory', 'Ordering'],
-      body: 'Move stock from a branch with a surplus to one that needs it. Both shelves update when the transfer is received.',
-      items: ['Transfer request from any low stock row', 'In-transit view for each branch', 'Batch and expiry carried across intact'],
+      id: '2026-12-27-pharmacy-polish',
+      date: '2026-12-27',
+      version: 'v0.6',
+      title: 'Free access, pharmacy setup guide & wider layouts',
+      tags: ['Inventory', 'Reports', 'Platform'],
+      body: 'Removed paid trial copy so RayPos clearly reflects free access, replaced technical API pages with a plain-English pharmacy setup guide, and widened large-screen layouts.',
+      items: [
+        'Updated pricing and legal copy to Free with no card required',
+        'Added interactive opening-day checklist for new pharmacies',
+        'Tailored demo overview, branches and stock counters to Ghana',
+        'Added Start for free hero CTA, custom scrollbar and wider gutters',
+      ],
     },
     {
-      id: '2026-10-06',
-      date: '2026-10-06',
-      version: 'v2.9',
-      title: 'E-wallet and split payments',
-      tags: ['POS'],
-      body: 'Take MTN MoMo, Telecel Cash, AT Money, card or cash, or split a sale across two of them. Every payment lands on the same receipt and shift report.',
-      items: ['QR mobile money payments', 'Split payment on one receipt', 'Shift totals by payment type'],
+      id: '2026-12-27-backend-workspaces',
+      date: '2026-12-27',
+      version: 'v0.5',
+      title: 'Multi-tenant workspaces, onboarding & per-workspace stock',
+      tags: ['Inventory', 'Platform'],
+      body: 'Added workspace isolation on the Django backend so every pharmacy gets its own stock, orders, invoices and enabled modules, plus a guided onboarding flow.',
+      items: [
+        'New tenants app with workspace scoping and module catalogue',
+        'Per-workspace stock tracking separated from the product catalogue',
+        'Guided business, modules and review onboarding steps',
+        'Management commands for seeding products and assigning legacy rows',
+      ],
     },
     {
-      id: '2026-09-29',
-      date: '2026-09-29',
-      version: 'v2.8',
-      title: 'Barcode receiving for deliveries',
-      tags: ['Inventory', 'Ordering'],
-      body: 'Scan the lot and expiry barcode on supplier boxes to receive a whole delivery in minutes, with no typing.',
-      items: ['GS1 DataMatrix lot and expiry scanning', 'One screen to match a delivery to its order', 'Mismatch flags before you sign off'],
+      id: '2026-12-27-landing-launch',
+      date: '2026-12-27',
+      version: 'v0.4',
+      title: 'RayPos landing site launched on standalone branch',
+      tags: ['Platform'],
+      body: 'Published the React/Vite marketing site on its own landing-page branch with a live hero counter card, blog comparisons, pricing overview and style guide.',
+      items: [
+        'Interactive hero card previewing daily pharmacy sales',
+        'Buyer guides and comparison articles tailored to Ghana',
+        'Dark and light mode design tokens with accessible contrast',
+      ],
+    },
+    {
+      id: '2026-12-13-core-django',
+      date: '2026-12-13',
+      version: 'v0.1',
+      title: 'Initial RayPos Django foundation',
+      tags: ['POS', 'Inventory', 'Reports'],
+      body: 'Initial commit of the core RayPos pharmacy and point-of-sale Django application, establishing products, cart, orders, held orders, invoicing and financial reporting.',
+      items: [
+        'Core product, batch, order, held order and invoice models',
+        'User authentication, roles and profile management',
+        'README documentation and pinned Python dependencies',
+      ],
     },
   ] satisfies Release[],
 }
@@ -708,7 +754,7 @@ export const blog = {
       { label: 'Draft purchase orders from par levels', values: [true, 'Usually extra', false, false] },
       { label: 'Stock transfers between branches', values: [true, 'Extra module', false, false] },
       { label: 'Built and supported in Ghana', values: [true, 'Often resold from abroad', false, false] },
-      { label: 'Flat monthly fee, no per-sale charge', values: [true, 'Often per till or per module', 'Varies', 'Free, but costs staff hours'] },
+      { label: 'Pricing and fees', values: ['Free to use, no per-sale fee', 'Often per till or per module', 'Varies', 'Free, but costs staff hours'] },
       { label: 'Free data import from Excel or CSV', values: [true, 'Extra fee', 'Varies', 'Manual'] },
       { label: 'Time to go live', values: ['One afternoon', 'Days to weeks', 'Days', 'Weeks of typing'] },
     ] as { label: string; values: (string | boolean)[] }[],
@@ -720,8 +766,8 @@ export const blog = {
       body: 'Drugs have batches, expiry dates and generics. RayPos treats each batch as a real record, so the oldest batch sells first and near-expiry stock is easy to move.',
     },
     {
-      title: 'Ghana Cedi pricing with no hidden add-ons',
-      body: 'One flat monthly fee in GHS covers the till, stock, expiry alerts and reports. No per-sale charge and no surprise invoice at month end.',
+      title: 'Free to use with GHS support and no hidden add-ons',
+      body: 'Every core pharmacy feature — the till, batch and expiry alerts, cashier queue and reports — is free to use in Ghana Cedis with no per-sale charge and no surprise invoice.',
     },
     {
       title: 'Mobile money, card or cash on one receipt',
@@ -741,6 +787,40 @@ export const blog = {
     },
   ],
   postsTitle: 'From the blog',
+  relatedTitle: 'Related guides & comparisons',
+  exploreLinks: [
+    { label: 'Side-by-side comparison', href: '/blog#comparison' },
+    { label: 'Why pharmacies switch from Excel', href: '/blog/pharmacy-spreadsheet-vs-raypos' },
+    { label: '9-point buying checklist', href: '/blog/how-to-choose-a-pharmacy-pos-in-ghana' },
+    { label: 'Setup guide', href: '/docs' },
+  ],
+  faqTitle: 'Frequently asked questions about pharmacy POS in Ghana',
+  faq: [
+    {
+      q: 'What is the best free pharmacy POS system in Ghana?',
+      a: 'RayPos is a free pharmacy inventory and point of sale (POS) system built specifically for Ghanaian pharmacies, clinics and chemist shops. Unlike generic retail tills or paid foreign systems, it includes batch and expiry tracking, FEFO batch picking, mobile money support, offline checkout and GHS reporting at no cost.',
+    },
+    {
+      q: 'How does RayPos compare to other pharmacy POS software in Ghana?',
+      a: 'Many competing pharmacy POS tools charge per till, quote in US dollars, or lock batch tracking, expiry alerts and reports behind paid add-ons. RayPos includes batch-level stock control, 90-day expiry radar, cashier queue, orders history and sales reports together in one free, Ghana-built system.',
+    },
+    {
+      q: 'Does RayPos support MTN MoMo, Telecel Cash and AT Money?',
+      a: 'Yes. RayPos is built for how customers pay in Ghana, supporting cash, card and mobile money (MTN MoMo, Telecel Cash and AT Money), plus split payments and payment totals inside shift reports.',
+    },
+    {
+      q: 'Does RayPos work offline when the internet drops?',
+      a: 'Yes. Counter checkout is designed to keep running when mobile data or broadband drops, queuing sales locally and syncing stock counts automatically when the connection returns.',
+    },
+    {
+      q: 'Is RayPos better than using Excel or Google Sheets for a pharmacy?',
+      a: 'Yes. Spreadsheets do not update automatically on every sale, do not pick earliest-expiring batches first (FEFO), and do not warn you 90 days before drugs expire. RayPos updates stock on every sale, tracks batches and speeds up counter checkout.',
+    },
+    {
+      q: 'Can I migrate my existing pharmacy stock list into RayPos?',
+      a: 'Yes. You can import products, barcodes, prices, batches and expiry dates from Excel or CSV using the step-by-step setup guide at raypos.com.gh/docs.',
+    },
+  ],
   back: 'All articles',
   writtenBy: 'Written by',
   cta: {

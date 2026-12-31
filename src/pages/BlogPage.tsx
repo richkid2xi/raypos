@@ -1,10 +1,11 @@
 import { ArrowRight, Check, X } from 'lucide-react'
 
+import { Accordion } from '../components/Accordion'
 import { Badge } from '../components/Badge'
 import { ButtonLink } from '../components/Button'
 import { Container } from '../components/Container'
 import { Reveal } from '../components/Reveal'
-import { blog } from '../content'
+import { blog, brand } from '../content'
 import type { BlogSection } from '../content'
 import { Link } from '../lib/router'
 import { useSeo } from '../lib/seo'
@@ -40,7 +41,7 @@ function ComparisonTable() {
                     v
                   ) : v ? (
                     <>
-                      <Check className="size-4 text-ink" aria-hidden />
+                      <Check className="size-4 text-accent" aria-hidden />
                       <span className="sr-only">Yes</span>
                     </>
                   ) : (
@@ -61,27 +62,65 @@ function ComparisonTable() {
 
 export function BlogPostPage({ slug }: { slug: string }) {
   const post = blog.posts.find((p) => p.slug === slug) ?? null
+  const related = blog.posts.filter((p) => p.slug !== slug)
   const nf = blog.notFound
+  const words = post ? post.sections.reduce((n, s) => n + s.body.join(' ').split(/\s+/).length, 0) : 0
+
   useSeo(
     post
       ? {
           title: post.title,
           description: post.excerpt,
           path: `/blog/${post.slug}`,
+          type: 'article',
           jsonLd: {
             '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: post.title,
-            description: post.excerpt,
-            datePublished: post.date,
-            dateModified: post.date,
-            url: `https://raypos.com.gh/blog/${post.slug}`,
-            author: { '@type': 'Person', name: 'Richard Elikem Amenorpe', url: 'https://elidex.vercel.app' },
-            publisher: { '@type': 'Organization', name: 'RayPos', url: 'https://raypos.com.gh' },
-            about: post.tags,
+            '@graph': [
+              {
+                '@type': 'BlogPosting',
+                headline: post.title,
+                description: post.excerpt,
+                datePublished: post.date,
+                dateModified: '2026-12-31',
+                inLanguage: 'en-GH',
+                wordCount: words,
+                articleSection: 'Pharmacy POS & Inventory',
+                keywords: post.tags.join(', '),
+                image: `${brand.url}/og-image.png`,
+                mainEntityOfPage: { '@type': 'WebPage', '@id': `${brand.url}/blog/${post.slug}` },
+                url: `${brand.url}/blog/${post.slug}`,
+                author: { '@type': 'Person', name: brand.developer.name, url: brand.developer.url },
+                publisher: {
+                  '@type': 'Organization',
+                  name: brand.name,
+                  url: brand.url,
+                  logo: { '@type': 'ImageObject', url: `${brand.url}/favicon-512.png` },
+                },
+                about: [
+                  { '@type': 'SoftwareApplication', name: 'RayPos', applicationCategory: 'BusinessApplication', operatingSystem: 'Web' },
+                  ...post.tags.map((t) => ({ '@type': 'Thing', name: t })),
+                ],
+                mentions: [
+                  { '@type': 'Thing', name: 'Pharmacy POS software in Ghana' },
+                  { '@type': 'Thing', name: 'Generic retail POS systems' },
+                  { '@type': 'Thing', name: 'Microsoft Excel spreadsheets' },
+                  { '@type': 'Thing', name: 'MTN MoMo' },
+                  { '@type': 'Thing', name: 'Telecel Cash' },
+                  { '@type': 'Thing', name: 'AT Money' },
+                ],
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${brand.url}/` },
+                  { '@type': 'ListItem', position: 2, name: 'Blog', item: `${brand.url}/blog` },
+                  { '@type': 'ListItem', position: 3, name: post.title, item: `${brand.url}/blog/${post.slug}` },
+                ],
+              },
+            ],
           },
         }
-      : { title: nf.title, description: nf.body, path: `/blog/${slug}` },
+      : { title: nf.title, description: nf.body, path: `/blog/${slug}`, noindex: true },
   )
 
   if (!post) {
@@ -101,11 +140,19 @@ export function BlogPostPage({ slug }: { slug: string }) {
   return (
     <article className="pb-24 pt-6 sm:pt-8">
       <Container className="max-w-[820px]">
-        <Link href="/blog" className="inline-flex min-h-10 items-center gap-1.5 text-[14px] text-muted hover:text-ink">
-          <ArrowRight className="size-4 rotate-180" aria-hidden />
-          {blog.back}
-        </Link>
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+          <Link href="/" className="hover:text-ink">
+            Home
+          </Link>
+          <span aria-hidden>/</span>
+          <Link href="/blog" className="hover:text-ink">
+            Blog
+          </Link>
+          <span aria-hidden>/</span>
+          <span className="truncate text-ink-2">{post.title}</span>
+        </nav>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-[13px] text-muted">
           <time dateTime={post.date}>{longDate(post.date)}</time>
           <span aria-hidden>·</span>
           <span>{post.readTime}</span>
@@ -133,7 +180,7 @@ export function BlogPostPage({ slug }: { slug: string }) {
                 <ul className="mt-4 space-y-2">
                   {s.points.map((it) => (
                     <li key={it} className="flex items-start gap-2.5 text-[15px] leading-6 text-ink-2">
-                      <Check className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
+                      <Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden />
                       {it}
                     </li>
                   ))}
@@ -159,21 +206,56 @@ export function BlogPostPage({ slug }: { slug: string }) {
           ))}
         </div>
 
-        <div className="mt-14 rounded-card-sm bg-panel-2 p-6 ring-1 ring-ink/[0.04] sm:p-8">
+        {/* Internal cross-links to other comparison guides and product pages */}
+        <section aria-labelledby="related-title" className="mt-14 border-t border-line pt-10">
+          <h2 id="related-title" className="text-[20px] tracking-[-0.015em]">
+            {blog.relatedTitle}
+          </h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {related.map((r) => (
+              <Link
+                key={r.slug}
+                href={`/blog/${r.slug}`}
+                className="group rounded-card-sm border border-line bg-panel-2 p-5 transition-colors hover:border-line-strong"
+              >
+                <div className="text-[12.5px] text-faint">{r.readTime}</div>
+                <div className="mt-1.5 text-[16px] leading-snug text-ink group-hover:text-accent">{r.title}</div>
+                <div className="mt-2 inline-flex items-center gap-1 text-[13.5px] text-muted group-hover:text-ink">
+                  Read guide
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 text-[13.5px]">
+            {[
+              { label: 'Full POS comparison table', href: '/blog#comparison' },
+              { label: 'Free plans & FAQ', href: '/pricing' },
+              { label: 'Pharmacy setup guide', href: '/docs' },
+              { label: 'Latest releases', href: '/changelog' },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} className="rounded-pill border border-line px-3.5 py-1.5 text-muted transition-colors hover:border-line-strong hover:text-ink">
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-12 rounded-card-sm bg-panel-2 p-6 ring-1 ring-ink/[0.04] sm:p-8">
           <h2 className="text-[20px] tracking-[-0.015em]">{blog.cta.title}</h2>
           <p className="mt-2 max-w-[520px] text-[15px] leading-6 text-muted">{blog.cta.body}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href="/pricing">{blog.cta.primary}</ButtonLink>
-            <ButtonLink href="/docs" variant="secondary">
-              {blog.cta.secondary}
+            <ButtonLink href="/docs">{blog.cta.primary}</ButtonLink>
+            <ButtonLink href="/pricing" variant="secondary">
+              See free plans
             </ButtonLink>
           </div>
         </div>
 
         <p className="mt-8 text-[14px] text-muted">
           {blog.writtenBy}{' '}
-          <a href="https://elidex.vercel.app" target="_blank" rel="noopener noreferrer" className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-            Richard Elikem Amenorpe
+          <a href={brand.developer.url} target="_blank" rel="noopener noreferrer" className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+            {brand.developer.name}
           </a>
         </p>
       </Container>
@@ -183,22 +265,56 @@ export function BlogPostPage({ slug }: { slug: string }) {
 
 export function BlogPage() {
   useSeo({
-    title: 'Blog and pharmacy POS comparison',
+    title: 'Blog & Pharmacy POS Comparison in Ghana',
     description: blog.seoDescription,
     path: '/blog',
     jsonLd: {
       '@context': 'https://schema.org',
-      '@type': 'Blog',
-      name: `${blog.title} · RayPos`,
-      url: 'https://raypos.com.gh/blog',
-      blogPost: blog.posts.map((p) => ({
-        '@type': 'BlogPosting',
-        headline: p.title,
-        description: p.excerpt,
-        datePublished: p.date,
-        url: `https://raypos.com.gh/blog/${p.slug}`,
-        author: { '@type': 'Person', name: 'Richard Elikem Amenorpe', url: 'https://elidex.vercel.app' },
-      })),
+      '@graph': [
+        {
+          '@type': 'Blog',
+          name: `${blog.title} · RayPos`,
+          description: blog.seoDescription,
+          url: `${brand.url}/blog`,
+          inLanguage: 'en-GH',
+          publisher: { '@type': 'Organization', name: brand.name, url: brand.url },
+          blogPost: blog.posts.map((p) => ({
+            '@type': 'BlogPosting',
+            headline: p.title,
+            description: p.excerpt,
+            datePublished: p.date,
+            dateModified: '2026-12-31',
+            url: `${brand.url}/blog/${p.slug}`,
+            image: `${brand.url}/og-image.png`,
+            author: { '@type': 'Person', name: brand.developer.name, url: brand.developer.url },
+          })),
+        },
+        {
+          '@type': 'ItemList',
+          name: 'Pharmacy POS Buyer Guides & Comparisons in Ghana',
+          itemListElement: blog.posts.map((p, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: p.title,
+            url: `${brand.url}/blog/${p.slug}`,
+          })),
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: blog.faq.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${brand.url}/` },
+            { '@type': 'ListItem', position: 2, name: 'Blog', item: `${brand.url}/blog` },
+          ],
+        },
+      ],
     },
   })
 
@@ -209,17 +325,27 @@ export function BlogPage() {
         <h1 className="mt-3 max-w-[860px] text-[34px] leading-[1.2] tracking-[-0.025em] sm:text-[41px]">{blog.title}</h1>
         <p className="mt-4 max-w-[640px] text-[17px] leading-7 text-muted">{blog.lead}</p>
 
-        <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+        <nav aria-label="Quick guide links" className="mt-7 flex flex-wrap gap-2 text-[13.5px]">
+          {blog.exploreLinks.map((l) => (
+            <Link key={l.href} href={l.href} className="rounded-pill border border-line bg-panel-2 px-3.5 py-1.5 text-ink-2 transition-colors hover:border-line-strong hover:text-ink">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
           <div className="min-w-0">
-            <Reveal>
-              <h2 className="text-[26px] tracking-[-0.02em]">{blog.compare.title}</h2>
-              <p className="mt-2 max-w-[640px] text-[15px] leading-6 text-muted">{blog.compare.lead}</p>
-            </Reveal>
-            <div className="mt-6">
-              <ComparisonTable />
-              <p className="mt-2 text-[13px] text-muted sm:hidden">{blog.compare.hint}</p>
+            <div id="comparison" className="scroll-mt-28">
+              <Reveal>
+                <h2 className="text-[26px] tracking-[-0.02em]">{blog.compare.title}</h2>
+                <p className="mt-2 max-w-[640px] text-[15px] leading-6 text-muted">{blog.compare.lead}</p>
+              </Reveal>
+              <div className="mt-6">
+                <ComparisonTable />
+                <p className="mt-2 text-[13px] text-muted sm:hidden">{blog.compare.hint}</p>
+              </div>
+              <p className="mt-3 text-[13px] text-faint">{blog.compare.note}</p>
             </div>
-            <p className="mt-3 text-[13px] text-faint">{blog.compare.note}</p>
 
             <div className="mt-16 grid gap-6 sm:grid-cols-2">
               {blog.reasons.map((r, i) => (
@@ -256,6 +382,15 @@ export function BlogPage() {
                 ))}
               </ol>
             </div>
+
+            <section id="faq" aria-labelledby="blog-faq-title" className="mt-16 scroll-mt-28">
+              <h2 id="blog-faq-title" className="text-[26px] tracking-[-0.02em]">
+                {blog.faqTitle}
+              </h2>
+              <div className="mt-6">
+                <Accordion items={blog.faq} />
+              </div>
+            </section>
           </div>
 
           <aside className="lg:pt-[52px]">
@@ -263,12 +398,16 @@ export function BlogPage() {
               <Badge tone="success">{blog.cta.badge}</Badge>
               <h2 className="mt-4 text-[18px] tracking-[-0.01em]">{blog.cta.title}</h2>
               <p className="mt-2 text-[15px] leading-6 text-muted">{blog.cta.body}</p>
-              <ButtonLink href="/pricing" block className="mt-6">
+              <ButtonLink href="/docs" block className="mt-6">
                 {blog.cta.primary}
               </ButtonLink>
-              <ButtonLink href="/docs" variant="secondary" block className="mt-2">
-                {blog.cta.secondary}
+              <ButtonLink href="/pricing" variant="secondary" block className="mt-2">
+                See free plans
               </ButtonLink>
+              <Link href="/changelog" className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] text-muted hover:text-ink">
+                View latest releases
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
             </div>
           </aside>
         </div>

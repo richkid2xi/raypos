@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Check, Inbox } from 'lucide-react'
+import { ArrowRight, Check, Inbox } from 'lucide-react'
 
 import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
@@ -14,6 +14,7 @@ import { Segmented } from '../components/Segmented'
 import { changelog, images } from '../content'
 import type { ChangeTag } from '../content'
 import { api } from '../lib/api'
+import { Link } from '../lib/router'
 import { useSeo } from '../lib/seo'
 import type { FieldErrors } from '../lib/api'
 import { longDate } from '../shared/format'
@@ -63,7 +64,7 @@ function Subscribe() {
 export function ChangelogPage() {
   useSeo({
     title: 'Changelog',
-    description: 'New RayPos features and fixes, shipped every week: expiry radar, margin reports, offline sales, purchase orders and more.',
+    description: 'Real updates and milestones shipped for RayPos: blog & SEO guides, POS workspace, Cashier queue, Orders, multi-tenant pharmacy backend, deep blue rebrand and free access.',
     path: '/changelog',
   })
   const [tag, setTag] = useState<'all' | ChangeTag>('all')
@@ -129,6 +130,12 @@ export function ChangelogPage() {
                             </li>
                           ))}
                         </ul>
+                        {'link' in r && r.link && (
+                          <Link href={r.link.href} className="group mt-5 inline-flex min-h-10 items-center gap-1.5 text-[15px] font-medium text-accent hover:text-ink">
+                            {r.link.label}
+                            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                          </Link>
+                        )}
                       </article>
                     </Reveal>
                   </li>

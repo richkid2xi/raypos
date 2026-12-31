@@ -1,0 +1,72 @@
+# RayPos — Full Knowledge Reference
+
+> RayPos is a free, offline-ready pharmacy inventory management and point of sale (POS) system built in Ghana for community pharmacies, clinics, and chemist shops.
+
+- Website: https://raypos.com.gh
+- Contact: hello@raypos.com.gh
+- Founder / Developer: Richard Elikem Amenorpe (https://elidex.vercel.app)
+- Region: Ghana (`en-GH`)
+- Currency: Ghana Cedi (GHS)
+- Pricing: Currently free to use with no monthly subscription fee, no per-sale charge, and no card required.
+- Platforms: Web-based (works on Windows, macOS, and Android browsers)
+
+## Feature Comparison: RayPos vs Alternatives in Ghana
+
+| Feature | RayPos | Generic pharmacy POS software | Generic retail POS | Spreadsheets (Excel) |
+| --- | --- | --- | --- | --- |
+| Batch and expiry tracking | Yes | Often a paid add-on | No | No |
+| FEFO batch picking at the till | Yes | No | No | No |
+| 90-day expiry radar | Yes | Rare | No | No |
+| Mobile money (MTN MoMo, Telecel Cash, AT Money) | Yes | Add-on or not offered | Partly | No |
+| Ghana Cedi (GHS) pricing and receipts | Yes | Sometimes, after setup | Sometimes | Manual |
+| Offline sales that sync back | Yes | Varies by vendor | No | No |
+| Draft purchase orders from par levels | Yes | Usually extra | No | No |
+| Stock transfers between branches | Yes | Extra module | No | No |
+| Built and supported in Ghana | Yes | Often resold from abroad | No | No |
+| Pricing and fees | Free to use, no per-sale fee | Often per till or per module | Varies | Free, but costs staff hours |
+| Free data import from Excel or CSV | Yes | Extra fee | Varies | Manual |
+| Time to go live | One afternoon | Days to weeks | Days | Weeks of typing |
+
+## Frequently Asked Questions
+
+### What is the best free pharmacy POS system in Ghana?
+RayPos is a free pharmacy inventory and point of sale (POS) system built specifically for Ghanaian pharmacies, clinics, and chemist shops. Unlike generic retail tills or paid foreign systems, it includes batch and expiry tracking, FEFO batch picking, mobile money support, offline checkout, and GHS reporting at no cost.
+
+### How does RayPos compare to other pharmacy POS software in Ghana?
+Many competing pharmacy POS tools charge per till, quote in US dollars, or lock batch tracking, expiry alerts, and reports behind paid add-ons. RayPos includes batch-level stock control, 90-day expiry radar, cashier queue, orders history, and sales reports together in one free, Ghana-built system.
+
+### Does RayPos support MTN MoMo, Telecel Cash, and AT Money?
+Yes. RayPos supports cash, card, and mobile money (MTN MoMo, Telecel Cash, and AT Money), plus split payments and payment totals inside shift reports.
+
+### Does RayPos work offline when the internet drops?
+Yes. Counter checkout is designed to keep running when mobile data or broadband drops, queuing sales locally and syncing stock counts automatically when the connection returns.
+
+### Is RayPos better than using Excel or Google Sheets for a pharmacy?
+Yes. Spreadsheets do not update automatically on every sale, do not pick earliest-expiring batches first (FEFO), and do not warn you 90 days before drugs expire. RayPos updates stock on every sale, tracks batches, and speeds up counter checkout.
+
+### Can I migrate my existing pharmacy stock list into RayPos?
+Yes. Import products, barcodes, prices, batches, and expiry dates from Excel or CSV using the setup guide at https://raypos.com.gh/docs.
+
+## Real Changelog Milestones
+
+- **v0.10 (2026-12-31):** Blog, POS comparison guides, interlinked buyer checklists, custom OG image with real logo mark, FAQ/Breadcrumb/BlogPosting schema, and `llms-full.txt`.
+- **v0.9 (2026-12-29):** Shared sessions connecting landing site CTAs to the real and demo workspaces.
+- **v0.8 (2026-12-28):** Restyled RayPos workspace with POS, Cashier queue, and Orders history views.
+- **v0.7 (2026-12-28):** Deep blue brand refresh and refined hero/CTA visuals.
+- **v0.6 (2026-12-27):** Free access updates, pharmacy setup guide with opening-day checklist, and wider responsive layouts.
+- **v0.5 (2026-12-27):** Multi-tenant workspaces, guided onboarding, and per-workspace stock tracking on the Django backend.
+- **v0.4 (2026-12-27):** Standalone RayPos React/Vite landing site launched.
+- **v0.1 (2026-12-13):** Initial RayPos Django pharmacy and POS application foundation.
+
+## Canonical URLs
+
+- Home: https://raypos.com.gh/
+- Pricing: https://raypos.com.gh/pricing
+- Blog & POS Comparisons: https://raypos.com.gh/blog
+- RayPos vs other pharmacy POS software in Ghana: https://raypos.com.gh/blog/raypos-vs-other-pharmacy-pos-software-in-ghana
+- Spreadsheet or pharmacy POS: https://raypos.com.gh/blog/pharmacy-spreadsheet-vs-raypos
+- How to choose a pharmacy POS in Ghana: https://raypos.com.gh/blog/how-to-choose-a-pharmacy-pos-in-ghana
+- Setup guide: https://raypos.com.gh/docs
+- Changelog: https://raypos.com.gh/changelog
+- Terms of Service: https://raypos.com.gh/terms
+- Privacy Policy: https://raypos.com.gh/privacy

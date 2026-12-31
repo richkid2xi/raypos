@@ -4,4 +4,37 @@ Disallow: /dashboard
 Disallow: /demo
 Disallow: /styleguide
 
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /dashboard
+Disallow: /demo
+Disallow: /styleguide
+
+User-agent: GPTBot
+Allow: /
+Disallow: /dashboard
+Disallow: /demo
+Disallow: /styleguide
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /dashboard
+Disallow: /demo
+Disallow: /styleguide
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /dashboard
+Disallow: /demo
+Disallow: /styleguide
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /dashboard
+Disallow: /demo
+Disallow: /styleguide
+
 Sitemap: https://raypos.com.gh/sitemap.xml

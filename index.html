@@ -6,50 +6,65 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f4f4f0" media="(prefers-color-scheme: light)" />
+    <meta name="application-name" content="RayPos" />
+    <meta name="apple-mobile-web-app-title" content="RayPos" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="geo.region" content="GH" />
+    <meta name="geo.placename" content="Ghana" />
 
-    <title>RayPos: Pharmacy Inventory &amp; POS System in Ghana</title>
+    <title>RayPos — Free Pharmacy Inventory &amp; POS System in Ghana</title>
     <meta
       name="description"
-      content="RayPos is a pharmacy inventory management and point of sale system built in Ghana. Track batches and expiry dates, accept cash, card and mobile money, and reorder in time. Priced in Ghana Cedis."
+      content="RayPos is a free pharmacy inventory management and point of sale (POS) system built in Ghana. Track batches and expiry dates, accept cash, card and mobile money, manage orders and sell offline."
     />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="author" content="Richard Elikem Amenorpe" />
     <meta
       name="keywords"
-      content="pharmacy POS Ghana, pharmacy software Ghana, pharmacy inventory management Ghana, point of sale system Ghana, pharmacy management system, drug expiry tracking, batch tracking pharmacy, mobile money POS, Ghana Cedi POS, RayPos"
+      content="pharmacy POS Ghana, free pharmacy software Ghana, pharmacy inventory management Ghana, point of sale system Ghana, chemist shop POS, drug expiry tracking, batch tracking pharmacy, mobile money POS Ghana, MTN MoMo POS, Telecel Cash POS, Ghana Cedi POS, offline pharmacy POS, RayPos"
     />
     <link rel="canonical" href="https://raypos.com.gh/" />
+    <link rel="alternate" hreflang="en-GH" href="https://raypos.com.gh/" />
+    <link rel="alternate" hreflang="en" href="https://raypos.com.gh/" />
+    <link rel="alternate" hreflang="x-default" href="https://raypos.com.gh/" />
 
     <!-- Open Graph and social cards -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="RayPos" />
     <meta property="og:locale" content="en_GH" />
-    <meta property="og:title" content="RayPos: Pharmacy Inventory &amp; POS System in Ghana" />
+    <meta property="og:title" content="RayPos — Free Pharmacy Inventory &amp; POS System in Ghana" />
     <meta
       property="og:description"
-      content="Pharmacy inventory and point of sale in one calm system. Batch and expiry tracking, mobile money, offline sales and Ghana Cedi pricing, built in Ghana."
+      content="Pharmacy inventory and point of sale in one calm system. Batch and expiry tracking, mobile money, offline sales and Ghana Cedi support — free to use, built in Ghana."
     />
     <meta property="og:url" content="https://raypos.com.gh/" />
     <meta property="og:image" content="https://raypos.com.gh/og-image.png" />
+    <meta property="og:image:secure_url" content="https://raypos.com.gh/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="RayPos: pharmacy inventory and POS system built in Ghana" />
+    <meta property="og:image:alt" content="RayPos: free pharmacy inventory and POS system built in Ghana" />
+    <meta property="og:updated_time" content="2026-12-31T00:00:00Z" />
+
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="RayPos: Pharmacy Inventory &amp; POS System in Ghana" />
+    <meta name="twitter:title" content="RayPos — Free Pharmacy Inventory &amp; POS System in Ghana" />
     <meta
       name="twitter:description"
-      content="Pharmacy inventory and point of sale in one calm system. Built in Ghana, priced in Ghana Cedis."
+      content="Pharmacy inventory and point of sale in one calm system. Built in Ghana, free to use, offline-ready."
     />
     <meta name="twitter:image" content="https://raypos.com.gh/og-image.png" />
-    <meta name="twitter:image:alt" content="RayPos: pharmacy inventory and POS system built in Ghana" />
+    <meta name="twitter:image:alt" content="RayPos: free pharmacy inventory and POS system built in Ghana" />
 
     <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="LLMs-full.txt" href="/llms-full.txt" />
 
-    <!-- Organization and site identity for search and AI answers -->
+    <!-- Organization, WebSite, and SoftwareApplication identity for search and AI answers -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -59,9 +74,15 @@
             "@id": "https://raypos.com.gh/#organization",
             "name": "RayPos",
             "url": "https://raypos.com.gh/",
-            "logo": "https://raypos.com.gh/apple-touch-icon.png",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://raypos.com.gh/favicon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "image": "https://raypos.com.gh/og-image.png",
             "email": "hello@raypos.com.gh",
-            "description": "RayPos builds pharmacy inventory and point of sale software in Ghana.",
+            "description": "RayPos builds free pharmacy inventory management and point of sale software in Ghana.",
             "areaServed": { "@type": "Country", "name": "Ghana" },
             "founder": {
               "@type": "Person",
@@ -75,7 +96,39 @@
             "@id": "https://raypos.com.gh/#website",
             "url": "https://raypos.com.gh/",
             "name": "RayPos",
+            "description": "Free pharmacy inventory and POS system built in Ghana.",
             "inLanguage": "en-GH",
+            "publisher": { "@id": "https://raypos.com.gh/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://raypos.com.gh/#software",
+            "name": "RayPos",
+            "applicationCategory": "BusinessApplication",
+            "applicationSubCategory": "Pharmacy Point of Sale & Inventory Management",
+            "operatingSystem": "Web, Windows, macOS, Android",
+            "url": "https://raypos.com.gh/",
+            "image": "https://raypos.com.gh/og-image.png",
+            "description": "Batch-level pharmacy inventory, expiry alerts, fast counter checkout, cashier queue and sales reports — built in Ghana for community pharmacies, clinics and chemist shops.",
+            "areaServed": { "@type": "Country", "name": "Ghana" },
+            "inLanguage": "en-GH",
+            "featureList": [
+              "Fast counter point of sale (POS)",
+              "Batch and expiry date tracking",
+              "90-day expiry radar",
+              "Cashier queue and orders history",
+              "Offline-ready checkout",
+              "Cash, card and mobile money support (MTN MoMo, Telecel Cash, AT Money)",
+              "Multi-branch workspace isolation",
+              "Sales, stock and profit reports in Ghana Cedis (GHS)"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "GHS",
+              "availability": "https://schema.org/InStock",
+              "url": "https://raypos.com.gh/pricing"
+            },
             "publisher": { "@id": "https://raypos.com.gh/#organization" }
           }
         ]
